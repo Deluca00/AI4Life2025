@@ -1,4 +1,4 @@
-# Firebase secrets
 firebase_version/*.json
-firebase_version/**/firebase-adminsdk-*.json
-firebase_version/iotclhn-firebase-adminsdk-fbsvc-ef1423e64f.json
+.env
+certs/
+*.pem
