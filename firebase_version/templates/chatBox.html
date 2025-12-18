@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bravo AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chat-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .chat-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+        }
+
+        .chat-button.active {
+            background: #ff4757;
+        }
+
+        .chat-container {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 400px;
+            height: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 999;
+            animation: slideUp 0.3s ease;
+        }
+
+        .chat-container.show {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .chat-header .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .chat-header .info {
+            flex: 1;
+        }
+
+        .chat-header .info h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .chat-header .info p {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #2ecc71;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .connection-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .connection-status.connected {
+            background: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+
+        .connection-status.disconnected {
+            background: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .message.ai .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px;
+            background: white;
+            border-radius: 18px;
+            width: 60px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .input-area {
+            padding: 15px 20px;
+            background: white;
+            border-top: 1px solid #e1e8ed;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-area input {
+            flex: 1;
+            border: 2px solid #e1e8ed;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            font-size: 18px;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: scale(1.1);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .download-button {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .download-button:hover {
+            background: #5568d3;
+        }
+
+        .messages-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-area::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+
+        .messages-area::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .chat-container {
+                width: calc(100vw - 20px);
+                height: calc(100vh - 100px);
+                right: 10px;
+                bottom: 80px;
+            }
+
+            .chat-button {
+                right: 15px;
+                bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="chat-button" id="chatButton">💬</button>
+
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <div class="avatar">🤖</div>
+            <div class="info">
+                <h3>Bravo AI</h3>
+                <p><span class="status-dot"></span>Trợ lý dược sĩ</p>
+            </div>
+
+            <!-- thêm nút Test Camera -->
+            <button id="cameraButton" title="Kiểm tra camera" style="margin-left:8px;padding:6px 10px;border-radius:8px;border:none;background:rgba(255,255,255,0.12);color:white;cursor:pointer;">
+                📷
+            </button>
+
+            <div class="connection-status disconnected" id="connectionStatus">
+                Checking...
+            </div>
+        </div>
+
+        <div class="messages-area" id="messagesArea">
+            <div class="message ai">
+                <div class="message-content">
+                    Xin chào! Tôi là Bravo AI, trợ lý dược sĩ của bạn. Tôi có thể giúp gì cho bạn hôm nay?
+                    <div class="message-time">Bây giờ</div>
+                </div>
+            </div>
+            <!-- thêm phần preview camera (ẩn mặc định) -->
+            <video id="cameraPreview" autoplay playsinline style="display:none; width:100%; border-radius:8px; margin-top:8px;"></video>
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="messageInput" 
+                placeholder="Nhập câu hỏi của bạn..."
+                autocomplete="off"
+            >
+            <button class="send-button" id="sendButton">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        // Use current origin so page works when served from different host/port
+        const CONFIG = {
+            API_URL: `${window.location.origin}/api`,
+            DOWNLOAD_URL: ''
+        };
+        
+        // DOM Elements
+        const chatButton = document.getElementById('chatButton');
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesArea = document.getElementById('messagesArea');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const connectionStatus = document.getElementById('connectionStatus');
+
+        // Load configuration from backend
+        async function loadConfig() {
+            try {
+                console.log('🔍 Đang kiểm tra kết nối...');
+                const response = await fetch(`${CONFIG.API_URL}/config`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                CONFIG.DOWNLOAD_URL = data.download_url;
+                updateConnectionStatus(true);
+                console.log('✅ Đã kết nối đến server:', data);
+            } catch (error) {
+                console.error('❌ Không thể kết nối:', error);
+                updateConnectionStatus(false);
+                addMessage('⚠️ Không thể kết nối đến server. Vui lòng kiểm tra:\n1. Server Python đang chạy?\n2. Địa chỉ đúng: ' + CONFIG.API_URL, 'ai');
+            }
+        }
+
+        // Toggle chat window
+        chatButton.addEventListener('click', () => {
+            chatContainer.classList.toggle('show');
+            chatButton.classList.toggle('active');
+            if (chatContainer.classList.contains('show')) {
+                messageInput.focus();
+                chatButton.textContent = '✕';
+            } else {
+                chatButton.textContent = '💬';
+            }
+        });
+
+        // Send message function
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            console.log('📤 Gửi tin nhắn:', message);
+            addMessage(message, 'user');
+            messageInput.value = '';
+            sendButton.disabled = true;
+
+            typingIndicator.classList.add('show');
+            scrollToBottom();
+
+            try {
+                console.log('🔗 Đang gọi API:', `${CONFIG.API_URL}/send_message`);
+                
+                const response = await fetch(`${CONFIG.API_URL}/send_message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                console.log('📥 Response status:', response.status);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('📨 Data nhận được:', data);
+                
+                typingIndicator.classList.remove('show');
+
+                if (data.success) {
+                    if (data.download_file) {
+                        addMessage(data.response, 'ai', data.download_file);
+                    } else {
+                        addMessage(data.response, 'ai');
+                    }
+                    updateConnectionStatus(true);
+                } else {
+                    addMessage('❌ Lỗi: ' + data.error, 'ai');
+                }
+
+            } catch (error) {
+                console.error('💥 Error:', error);
+                typingIndicator.classList.remove('show');
+                addMessage(`❌ Lỗi kết nối: ${error.message}\n\nVui lòng kiểm tra:\n1. Server Python đang chạy?\n2. Port 5000 có bị chặn không?`, 'ai');
+                updateConnectionStatus(false);
+            }
+
+            sendButton.disabled = false;
+        }
+
+        // Add message to chat
+        function addMessage(text, sender, downloadFile = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            const textNode = document.createTextNode(text);
+            contentDiv.appendChild(textNode);
+            
+            if (downloadFile) {
+                const downloadBtn = document.createElement('a');
+                downloadBtn.href = `${CONFIG.DOWNLOAD_URL}/${downloadFile}`;
+                downloadBtn.className = 'download-button';
+                downloadBtn.textContent = `📥 Tải ${downloadFile}`;
+                downloadBtn.download = downloadFile;
+                downloadBtn.target = '_blank';
+                contentDiv.appendChild(document.createElement('br'));
+                contentDiv.appendChild(downloadBtn);
+            }
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString('vi-VN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            contentDiv.appendChild(timeDiv);
+            
+            messageDiv.appendChild(contentDiv);
+            messagesArea.insertBefore(messageDiv, typingIndicator);
+            scrollToBottom();
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        // Update connection status
+        function updateConnectionStatus(isConnected) {
+            if (isConnected) {
+                connectionStatus.textContent = 'Online';
+                connectionStatus.className = 'connection-status connected';
+            } else {
+                connectionStatus.textContent = 'Offline';
+                connectionStatus.className = 'connection-status disconnected';
+            }
+        }
+
+        // --- Camera helper: safe getUserMedia with checks and messages ---
+        async function safeGetUserMedia(constraints) {
+            // modern API
+            if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+                return navigator.mediaDevices.getUserMedia(constraints);
+            }
+            // legacy fallback (very old browsers)
+            const legacyGet = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia;
+            if (legacyGet) {
+                return new Promise((resolve, reject) => {
+                    legacyGet.call(navigator, constraints, resolve, reject);
+                });
+            }
+            // not supported
+            throw new Error('getUserMedia not supported in this browser / context');
+        }
+
+        async function checkCameraAndPreview() {
+            // Inform user about secure context requirement
+            if (window.isSecureContext === false && !location.hostname.match(/localhost|127\.0\.0\.1/)) {
+                addMessage('⚠️ Camera yêu cầu secure context (HTTPS) hoặc chạy trên localhost. Hãy mở trang qua https:// hoặc chạy server trên localhost.', 'ai');
+                return;
+            }
+
+            try {
+                const stream = await safeGetUserMedia({ video: true, audio: false });
+                const videoEl = document.getElementById('cameraPreview');
+                // attach stream and show
+                videoEl.srcObject = stream;
+                videoEl.style.display = 'block';
+                addMessage('✅ Camera đã kết nối. Nhấn lại biểu tượng 📷 để tắt.', 'ai');
+
+                // toggle off on next click: store stop function
+                cameraState.stream = stream;
+            } catch (err) {
+                console.error('Camera error:', err);
+                // user-friendly messages
+                if (err.name === 'NotAllowedError' || err.name === 'SecurityError' || err.message.includes('Permission')) {
+                    addMessage('❌ Truy cập camera bị từ chối. Vui lòng cho phép quyền camera trong trình duyệt.', 'ai');
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    addMessage('❌ Không tìm thấy thiết bị camera. Kiểm tra xem camera đã kết nối chưa.', 'ai');
+                } else if (err.message && err.message.includes('getUserMedia not supported')) {
+                    addMessage('❌ Trình duyệt không hỗ trợ getUserMedia. Hãy dùng Chrome/Edge/Firefox mới nhất hoặc mở trang qua HTTPS.', 'ai');
+                } else {
+                    addMessage('❌ Lỗi khi mở camera: ' + (err.message || err), 'ai');
+                }
+            }
+        }
+
+        // helper to stop camera
+        function stopCameraPreview() {
+            const videoEl = document.getElementById('cameraPreview');
+            if (cameraState.stream) {
+                const tracks = cameraState.stream.getTracks();
+                tracks.forEach(t => t.stop());
+                cameraState.stream = null;
+            }
+            videoEl.srcObject = null;
+            videoEl.style.display = 'none';
+            addMessage('🛑 Camera đã tắt.', 'ai');
+        }
+
+        // simple state
+        const cameraState = { stream: null };
+
+        // hook camera button: toggle preview
+        document.getElementById('cameraButton').addEventListener('click', () => {
+            if (cameraState.stream) {
+                stopCameraPreview();
+            } else {
+                checkCameraAndPreview();
+            }
+        });
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initialize
+        console.log('🚀 Khởi động chatbox...');
+        loadConfig();
+
+        // Auto open chat on load
+        setTimeout(() => {
+            chatButton.click();
+        }, 500);
+
+        // Test connection every 30 seconds
+        setInterval(() => {
+            if (connectionStatus.textContent === 'Offline') {
+                console.log('🔄 Thử kết nối lại...');
+                loadConfig();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

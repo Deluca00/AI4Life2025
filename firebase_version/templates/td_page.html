@@ -10,19 +10,6 @@
   <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
   <style>
     [x-cloak] { display: none !important; }
-    .loading-spinner {
-      display: inline-block;
-      width: 20px;
-      height: 20px;
-      border: 3px solid #f3f3f3;
-      border-top: 3px solid #43a047;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-    }
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
   </style>
 </head>
 <body class="bg-gradient-to-br from-gray-50 to-gray-100 text-gray-900 min-h-screen font-sans p-4 sm:p-6">
@@ -102,10 +89,9 @@
           </tbody>
         </table>
       </div>
-    </div>
 
-    <!-- Modal Add/Edit -->
-    <div x-show="showAddModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm" @click.self="closeModal()">
+      <!-- Modal Add/Edit - INSIDE x-data scope -->
+      <div x-show="showAddModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm" @click.self="closeModal()">
       <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
         <div class="flex items-center justify-between mb-6">
           <h2 class="text-3xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
@@ -159,12 +145,13 @@
           </div>
         </form>
       </div>
-    </div>
+      </div>
 
-    <!-- Toast Notification -->
-    <div x-show="showToast" x-transition class="fixed bottom-4 right-4 p-4 rounded-lg shadow-lg max-w-sm" 
-      :class="toastType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'">
-      <p x-text="toastMessage"></p>
+      <!-- Toast Notification - INSIDE x-data scope -->
+      <div x-show="showToast" x-transition class="fixed bottom-4 right-4 p-4 rounded-lg shadow-lg max-w-sm" 
+        :class="toastType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'">
+        <p x-text="toastMessage"></p>
+      </div>
     </div>
   </div>
 
@@ -235,7 +222,19 @@
 
         openAddModal() {
           this.editingId = null;
-          this.currentTray = { id: null, name: '', x: '', y: '', z: '' };
+          // Auto-generate name từ ID tiếp theo: A1, B1, C1... H1, A2, B2... H4
+          const nextId = Math.max(...this.trays.map(t => t.id || 0), 0) + 1;
+          const col = String.fromCharCode(65 + ((nextId - 1) % 8)); // A-H (65=ASCII 'A')
+          const row = Math.floor((nextId - 1) / 8) + 1; // 1-4
+          const autoName = `${col}${row}`;
+          
+          this.currentTray = { 
+            id: null, 
+            name: autoName,  // ✅ Tự động gán name
+            x: '', 
+            y: '', 
+            z: '' 
+          };
           this.showAddModal = true;
         },
 
