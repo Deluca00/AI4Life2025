@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhập Thuốc - RIO TECH</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Nhapthuoc specific styles - DO NOT import style.css */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #1f2937 !important;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .container {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            padding: 0 !important;
+            margin: 0 auto !important;
+            flex: 1;
+        }
+        
+        /* Reset form styling - override any global styles */
+        input, select, textarea, button {
+            font-family: inherit !important;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        /* Ensure Tailwind container works */
+        .container.max-w-7xl {
+            max-width: 80rem !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-2 sm:p-4 md:p-6">
+    <div class="container w-full mx-auto px-4 max-w-7xl">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <a href="/" class="inline-flex items-center gap-2 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Trang chủ</span>
+                </a>
+                <div class="flex-1 text-center">
+                    <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+                        <i class="fas fa-plus-circle mr-2"></i>Nhập Thông Tin Thuốc
+                    </h1>
+                    <p class="text-gray-600 text-sm mt-1">RIO TECH - Quản lý kho hàng</p>
+                </div>
+            </div>
+        </div>
+        <div id="inputSection" class="bg-white rounded-2xl shadow-xl p-4 md:p-8 mb-6 w-full">
+            <form id="medicineForm" class="space-y-4 md:space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+                    <div>
+                        <label for="medicineName" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-tablet-alt text-[#43a047] mr-1"></i>Tên Thuốc
+                        </label>
+                        <input type="text" id="medicineName" name="medicineName" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors bg-white">
+                    </div>
+                    <div>
+                        <label for="medicineType" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-tag text-[#1e88e5] mr-1"></i>Loại Thuốc
+                        </label>
+                        <select id="medicineType" name="medicineType" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                            <option value="">Chọn loại thuốc</option>
+                            <option value="Viên nén">Viên nén</option>
+                            <option value="Viên nang">Viên nang</option>
+                            <option value="Dung dịch">Dung dịch</option>
+                            <option value="Thuốc tiêm">Thuốc tiêm</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+                    <div>
+                        <label for="medicineCode" class="block text-xs md:text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-barcode text-[#43a047] mr-1"></i>Mã Code
+                        </label>
+                        <input type="text" id="medicineCode" name="medicineCode" required value="{{ barcode }}"
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors bg-white">
+                    </div>
+                    <div>
+                        <label for="medicinePrice" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-dollar-sign text-[#1e88e5] mr-1"></i>Giá (VND)
+                        </label>
+                        <input type="number" id="medicinePrice" name="medicinePrice" required min="0" step="0.01"
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                    </div>
+                </div>
+
+                <div id="existingInfo" class="hidden bg-blue-50 border-l-4 border-[#1e88e5] p-4 rounded-lg text-sm text-blue-700"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+                    <div>
+                        <label for="stripsPerBox" class="block text-xs md:text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-layer-group text-[#43a047] mr-1"></i>Số vỉ / hộp
+                        </label>
+                        <input type="number" id="stripsPerBox" name="stripsPerBox" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors bg-white">
+                    </div>
+                    <div>
+                        <label for="pillsPerStrip" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-capsules text-[#1e88e5] mr-1"></i>Số viên / vỉ
+                        </label>
+                        <input type="number" id="pillsPerStrip" name="pillsPerStrip" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                    </div>
+                    <div>
+                        <label for="medicineLocation" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-map-pin text-[#43a047] mr-1"></i>Tọa độ Thuốc
+                        </label>
+                        <select id="medicineLocation" name="medicineLocation" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors bg-white">
+                            <option value="">Đang tải...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+                    <div>
+                        <label for="medicineLocation2" class="block text-xs md:text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-map-pin text-[#1e88e5] mr-1"></i>Tọa độ Thuốc Ra
+                        </label>
+                        <select id="medicineLocation2" name="medicineLocation2" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                            <option value="">Đang tải...</option>
+                        </select>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+                    <div>
+                        <label for="manufacturingDate" class="block text-xs md:text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-calendar text-[#43a047] mr-1"></i>Ngày Sản Xuất
+                        </label>
+                        <input type="date" id="manufacturingDate" name="manufacturingDate" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors bg-white">
+                    </div>
+                    <div>
+                        <label for="expirationDate" class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-calendar-times text-[#e53935] mr-1"></i>Hạn Sử Dụng
+                        </label>
+                        <input type="date" id="expirationDate" name="expirationDate" required
+                            class="w-full border-2 border-gray-200 rounded-lg px-3 py-2 md:py-3 text-sm md:text-base text-gray-900 focus:outline-none focus:border-[#e53935] focus:ring-2 focus:ring-[#e53935]/10 transition-colors bg-white">
+                    </div>
+                </div>
+
+                <div class="flex gap-2 md:gap-3 pt-2">
+                    <button type="submit"
+                        class="flex-1 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white font-bold py-2 md:py-3 text-sm md:text-base rounded-lg hover:shadow-lg transition-all hover:scale-105">
+                        <i class="fas fa-save mr-1 md:mr-2"></i><span class="hidden sm:inline">Lưu Thông Tin</span><span class="sm:hidden">Lưu</span>
+                    </button>
+                    <button type="button" id="viewListButton"
+                        class="flex-1 bg-gradient-to-r from-gray-600 to-gray-700 text-white font-bold py-2 md:py-3 text-sm md:text-base rounded-lg hover:shadow-lg transition-all hover:scale-105">
+                        <i class="fas fa-list mr-1 md:mr-2"></i><span class="hidden sm:inline">Xem Danh Sách</span><span class="sm:hidden">Xem</span>
+                    </button>
+                </div>
+            </form>
+            <div id="result" class="mt-4 text-center text-gray-600"></div>
+        </div>
+
+        <div id="listSection" class="hidden bg-white rounded-2xl shadow-xl p-6 md:p-8 mb-6">
+            <h1 class="text-3xl font-bold text-center bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent mb-6">
+                <i class="fas fa-list mr-2"></i>Danh Sách Thuốc
+            </h1>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white">
+                            <th class="px-4 py-4 text-left font-semibold text-sm"><i class="fas fa-tablet-alt mr-2"></i>Tên</th>
+                            <th class="px-4 py-4 text-left font-semibold text-sm"><i class="fas fa-tag mr-2"></i>Loại</th>
+                            <th class="px-4 py-4 text-left font-semibold text-sm"><i class="fas fa-barcode mr-2"></i>Code</th>
+                            <th class="px-4 py-4 text-center font-semibold text-sm"><i class="fas fa-cubes mr-2"></i>Số lượng</th>
+                            <th class="px-4 py-4 text-right font-semibold text-sm"><i class="fas fa-dollar-sign mr-2"></i>Giá</th>
+                            <th class="px-4 py-4 text-center font-semibold text-sm">Vỉ</th>
+                            <th class="px-4 py-4 text-center font-semibold text-sm">Viên/Vỉ</th>
+                            <th class="px-4 py-4 text-center font-semibold text-sm"><i class="fas fa-cog mr-2"></i>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicineList" class="divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+            <button id="backButton"
+                class="mt-4 w-full bg-gradient-to-r from-gray-600 to-gray-700 text-white font-bold py-3 rounded-lg hover:shadow-lg transition-all hover:scale-105">
+                <i class="fas fa-arrow-left mr-2"></i>Quay Về
+            </button>
+        </div>
+    </div>
+
+    <div id="editModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-8 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-3xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+                    <i class="fas fa-edit mr-2"></i>Sửa Thuốc
+                </h2>
+                <button onclick="closeEdit()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form id="editForm" class="space-y-4">
+                <input type="hidden" id="editId">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-tablet-alt text-[#43a047] mr-1"></i>Tên thuốc</label>
+                    <input id="editName" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-tag text-[#1e88e5] mr-1"></i>Loại thuốc</label>
+                    <select id="editType" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#1e88e5] transition-colors">
+                        <option value="Viên nén">Viên nén</option>
+                        <option value="Viên nang">Viên nang</option>
+                        <option value="Dung dịch">Dung dịch</option>
+                        <option value="Thuốc tiêm">Thuốc tiêm</option>
+                        <option value="Khác">Khác</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-barcode text-[#43a047] mr-1"></i>Mã code</label>
+                    <input id="editCode" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                </div>
+                <div class="hidden">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Số lượng</label>
+                    <input id="editQuantity" type="number" min="0" class="w-full border-2 border-gray-200 rounded-lg p-3">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-dollar-sign text-[#1e88e5] mr-1"></i>Giá (VND)</label>
+                    <input id="editPrice" type="number" min="0" step="0.01" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#1e88e5] transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-layer-group text-[#43a047] mr-1"></i>Số vỉ</label>
+                    <input id="editStrips" type="number" min="0" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-capsules text-[#1e88e5] mr-1"></i>Viên/vỉ</label>
+                    <input id="editPills" type="number" min="0" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#1e88e5] transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-calendar text-[#43a047] mr-1"></i>Ngày SX</label>
+                    <input id="editManu" type="date" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-calendar-times text-[#e53935] mr-1"></i>Hạn SD</label>
+                    <input id="editExp" type="date" class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#e53935] transition-colors">
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeEdit()"
+                        class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-semibold">
+                        <i class="fas fa-times mr-2"></i>Hủy
+                    </button>
+                    <button type="submit"
+                        class="px-6 py-3 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white rounded-lg hover:shadow-lg transition-all font-semibold">
+                        <i class="fas fa-save mr-2"></i>Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        window.ROLE = "{{ role or '' }}"; // "admin" hoặc "staff"
+
+        document.getElementById('medicineCode').addEventListener('change', async function () {
+            const code = this.value.trim();
+            if (!code) return;
+
+            const res = await fetch(`/get_medicine/${code}`);
+            const data = await res.json();
+            const infoBox = document.getElementById('existingInfo');
+            const quantityDiv = document.getElementById('quantityDiv');
+
+            if (data.exists) {
+                quantityDiv.style.display = 'none';
+                const med = data.medicine;
+                infoBox.classList.remove('hidden');
+                infoBox.innerHTML = `
+                    <p><b>Đã có trong kho:</b></p>
+                    <p>Số lượng hiện tại: ${med.quantity}</p>
+                `;
+                document.getElementById('medicineName').value = med.name;
+                document.getElementById('medicineType').value = med.type;
+                document.getElementById('stripsPerBox').value = med.strip || '';// vĩ
+                document.getElementById('pillsPerStrip').value = med.pill || '';// viên
+                document.getElementById('medicinePrice').value = med.price || 0;
+                document.getElementById('manufacturingDate').value = med.manu_date ? med.manu_date.substring(0, 10) : "";
+                document.getElementById('expirationDate').value = med.exp_date ? med.exp_date.substring(0, 10) : "";
+                document.getElementById('medicineName').readOnly = true;
+                document.getElementById('medicineType').disabled = true;
+                document.getElementById('stripsPerBox').disabled = true;
+                document.getElementById('pillsPerStrip').disabled = true;
+                document.getElementById('medicinePrice').disabled = true;
+                document.getElementById('manufacturingDate').readOnly = true;
+                document.getElementById('expirationDate').readOnly = true;
+            } else {
+                quantityDiv.style.display = '';
+                infoBox.classList.add('hidden');
+                document.getElementById('medicineName').readOnly = false;
+                document.getElementById('medicineType').disabled = false;
+                document.getElementById('manufacturingDate').readOnly = false;
+                document.getElementById('stripsPerBox').disabled = false;
+                document.getElementById('pillsPerStrip').disabled = false;
+                document.getElementById('medicinePrice').disabled = false;
+                document.getElementById('expirationDate').readOnly = false;
+                document.getElementById('medicineForm').reset();
+                document.getElementById('medicineCode').value = code;
+            }
+        });
+
+        document.getElementById('medicineForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            
+            // Validate tất cả fields
+            const errors = [];
+            const name = document.getElementById('medicineName').value?.trim();
+            const type = document.getElementById('medicineType').value?.trim();
+            const code = document.getElementById('medicineCode').value?.trim();
+            const price = parseFloat(document.getElementById('medicinePrice').value);
+            const strips = parseInt(document.getElementById('stripsPerBox').value);
+            const pills = parseInt(document.getElementById('pillsPerStrip').value);
+            const trayid = document.getElementById('medicineLocation').value?.trim();
+            const trayid2 = document.getElementById('medicineLocation2').value?.trim();
+            const manuDate = document.getElementById('manufacturingDate').value?.trim();
+            const expDate = document.getElementById('expirationDate').value?.trim();
+
+            if (!name) errors.push('Tên thuốc không được trống');
+            if (!type) errors.push('Loại thuốc không được chọn');
+            if (!code) errors.push('Mã code không được trống');
+            if (isNaN(price) || price <= 0) errors.push('Giá phải lớn hơn 0');
+            if (isNaN(strips) || strips <= 0) errors.push('Số vỉ phải lớn hơn 0');
+            if (isNaN(pills) || pills <= 0) errors.push('Số viên phải lớn hơn 0');
+            if (!trayid) errors.push('Tọa độ thuốc vào không được trống');
+            if (!trayid2) errors.push('Tọa độ thuốc ra không được trống');
+            if (!manuDate) errors.push('Ngày sản xuất không được trống');
+            if (!expDate) errors.push('Hạn sử dụng không được trống');
+
+            // Kiểm tra ngày
+            const manuTime = new Date(manuDate).getTime();
+            const expTime = new Date(expDate).getTime();
+            if (manuTime >= expTime) {
+                errors.push('Hạn sử dụng phải sau ngày sản xuất');
+            }
+
+            if (errors.length > 0) {
+                document.getElementById('result').innerHTML = '<span class="text-red-600">❌ ' + errors.join('<br>') + '</span>';
+                return;
+            }
+
+            const medicine = {
+                name,
+                type,
+                code,
+                price: price.toFixed(2),
+                strips: strips,
+                pills: pills,
+                trayid: parseInt(trayid),
+                trayid2: parseInt(trayid2),
+                manuDate,
+                expDate
+            };
+
+            try {
+                const response = await fetch('/save_medicine', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(medicine)
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('result').innerHTML = '<span class="text-green-600">✅ Lưu thuốc thành công!</span>';
+                    this.reset();
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    document.getElementById('result').innerHTML = '<span class="text-red-600">❌ Lỗi: ' + (result.error || 'Không xác định') + '</span>';
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('result').innerHTML = '<span class="text-red-600">❌ Lỗi kết nối: ' + err.message + '</span>';
+            }
+        });
+
+        document.getElementById('viewListButton').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/list_medicine');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    alert('Lỗi tải danh sách: ' + (result.error || 'Không xác định'));
+                    return;
+                }
+
+                const medicines = Array.isArray(result.data) ? result.data : [];
+                const tbody = document.getElementById('medicineList');
+                tbody.innerHTML = '';
+
+                if (medicines.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-gray-500">Chưa có thuốc nào</td></tr>';
+                    document.getElementById('inputSection').classList.add('hidden');
+                    document.getElementById('listSection').classList.remove('hidden');
+                    return;
+                }
+
+                medicines.forEach(med => {
+                    if (!med.id) return;
+
+                    const canAdmin = (window.ROLE === 'admin');
+                    const actions = canAdmin
+                      // Thay thế đoạn code hiển thị nút của bạn:
+                        ? `
+                            <div class="flex items-center justify-center gap-2"> 
+                                <button onclick="openEdit('${med.id}', '${(med.name || '').replace(/'/g, "\\'")}', '${(med.type || '').replace(/'/g, "\\'")}', '${med.quantity || 0}','${med.price || 0}','${med.strip || 0}','${med.pill || 0}', '${(med.code || '').replace(/'/g, "\\'")}', '${med.manu_date || ''}', '${med.exp_date || ''}')"
+                                        class="bg-yellow-500 text-white px-3 py-1.5 rounded-md hover:bg-yellow-600 hover:scale-105 transition-all duration-200 text-sm whitespace-nowrap">
+                                    <i class="fas fa-edit mr-1"></i> Sửa
+                                </button>
+                                <button onclick="deleteMedicine('${med.id}')"
+                                        class="bg-red-500 text-white px-3 py-1.5 rounded-md hover:bg-red-600 hover:scale-105 transition-all duration-200 text-sm whitespace-nowrap">
+                                    <i class="fas fa-trash mr-1"></i> Xóa
+                                </button>
+                            </div>
+                        `
+                        : `<span class="text-gray-400 italic">Không có quyền</span>`;
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="p-3">${med.name || '-'}</td>
+                        <td class="p-3">${med.type || '-'}</td>
+                        <td class="p-3">${med.code || '-'}</td>
+                        <td class="p-3 text-center">${med.quantity || 0}</td>
+                        <td class="p-3 text-right">${(med.price || 0).toLocaleString('vi-VN')} đ</td> 
+                        <td class="p-3 text-center">${med.strip || 0}</td>
+                        <td class="p-3 text-center">${med.pill || 0}</td>
+                        <td class="p-3 text-center">${actions}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                document.getElementById('inputSection').classList.add('hidden');
+                document.getElementById('listSection').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert('❌ Lỗi tải danh sách: ' + err.message);
+            }
+        });
+
+        async function deleteMedicine(id) {
+            if (!confirm('Bạn có chắc chắn muốn xóa thuốc này?')) return;
+            
+            try {
+                const response = await fetch('/delete_medicine/' + id, { method: 'DELETE' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert("✅ Xóa thành công!");
+                    document.getElementById('viewListButton').click();
+                } else {
+                    alert("❌ Xóa thất bại: " + (result.error || 'Không xác định'));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('❌ Lỗi xóa: ' + err.message);
+            }
+        }
+
+        async function loadTrays() {
+            try {
+                const res = await fetch('/api/trays');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                
+                // Validate response
+                if (!data.success) {
+                    console.error('API error:', data.error);
+                    return;
+                }
+                
+                const trays = Array.isArray(data.data) ? data.data : [];
+
+                const selectAdd = document.getElementById('medicineLocation');
+                const selectAdd2 = document.getElementById('medicineLocation2');
+                const selectEdit = document.getElementById('editLocation');
+
+                selectAdd.innerHTML = '<option value="">Chọn tọa độ</option>';
+                if (selectAdd2) {
+                    selectAdd2.innerHTML = '<option value="">Chọn tọa độ</option>';
+                }
+                if (selectEdit) {
+                    selectEdit.innerHTML = '<option value="">Chọn tọa độ</option>';
+                }
+
+                if (!trays || trays.length === 0) {
+                    console.warn('No trays found');
+                    return;
+                }
+
+                trays.forEach(tray => {
+                    if (!tray.id || !tray.name) return;
+                    
+                    const text = `Tọa độ: ${tray.name} (${tray.x?.toFixed(2) || '?'}, ${tray.y?.toFixed(2) || '?'}, ${tray.z?.toFixed(2) || '?'})`;
+
+                    const opt1 = document.createElement('option');
+                    opt1.value = tray.id;
+                    opt1.textContent = text;
+                    selectAdd.appendChild(opt1);
+
+                    if (selectAdd2) {
+                        const opt2 = document.createElement('option');
+                        opt2.value = tray.id;
+                        opt2.textContent = text;
+                        selectAdd2.appendChild(opt2);
+                    }
+                    if (selectEdit) {
+                        const opt3 = document.createElement('option');
+                        opt3.value = tray.id;
+                        opt3.textContent = text;
+                        selectEdit.appendChild(opt3);
+                    }
+                });
+            } catch (err) {
+                console.error('Error loading trays:', err);
+                alert('Không thể tải danh sách tọa độ. Vui lòng kiểm tra kết nối.');
+            }
+        }
+
+
+        document.getElementById('backButton').addEventListener('click', () => {
+            document.getElementById('inputSection').classList.remove('hidden');
+            document.getElementById('listSection').classList.add('hidden');
+        });
+
+        function openEdit(id, name, type, quantity, price, strip, pill, code, manu, exp) {
+            if (window.ROLE !== 'admin') {
+                alert('Bạn không có quyền sửa');
+                return;
+            }
+            document.getElementById('editId').value = id;
+            document.getElementById('editName').value = name || '';
+            document.getElementById('editType').value = type || '';
+            document.getElementById('editCode').value = code || '';
+            document.getElementById('editQuantity').value = quantity || 0;
+            document.getElementById('editPrice').value = price || 0;
+            document.getElementById('editStrips').value = strip || 0;
+            document.getElementById('editPills').value = pill || 0;
+            document.getElementById('editManu').value = (manu || '').substring(0, 10);
+            document.getElementById('editExp').value = (exp || '').substring(0, 10);
+            document.getElementById('editModal').classList.remove('hidden');
+            document.getElementById('editModal').classList.add('flex');
+        }
+
+        function closeEdit() {
+            document.getElementById('editModal').classList.add('hidden');
+            document.getElementById('editModal').classList.remove('flex');
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            
+            // Validate fields
+            const errors = [];
+            const name = document.getElementById('editName').value?.trim();
+            const code = document.getElementById('editCode').value?.trim();
+            const price = parseFloat(document.getElementById('editPrice').value);
+            const strips = parseInt(document.getElementById('editStrips').value);
+            const pills = parseInt(document.getElementById('editPills').value);
+            const manuDate = document.getElementById('editManu').value?.trim();
+            const expDate = document.getElementById('editExp').value?.trim();
+
+            if (!name) errors.push('Tên thuốc không được trống');
+            if (!code) errors.push('Mã code không được trống');
+            if (isNaN(price) || price <= 0) errors.push('Giá phải lớn hơn 0');
+            if (isNaN(strips) || strips < 0) errors.push('Số vỉ không hợp lệ');
+            if (isNaN(pills) || pills < 0) errors.push('Số viên không hợp lệ');
+            if (!manuDate) errors.push('Ngày SX không được trống');
+            if (!expDate) errors.push('Hạn SD không được trống');
+
+            if (manuDate && expDate) {
+                const manuTime = new Date(manuDate).getTime();
+                const expTime = new Date(expDate).getTime();
+                if (manuTime >= expTime) {
+                    errors.push('Hạn sử dụng phải sau ngày sản xuất');
+                }
+            }
+
+            if (errors.length > 0) {
+                alert('❌ ' + errors.join('\n'));
+                return;
+            }
+
+            const payload = {
+                name,
+                type: document.getElementById('editType').value,
+                code,
+                strips: strips,
+                pills: pills,
+                quantity: parseInt(document.getElementById('editQuantity').value) || 0,
+                price: price.toFixed(2),
+                manuDate,
+                expDate
+            };
+
+            try {
+                const res = await fetch(`/update_medicine/${id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert("✅ Cập nhật thành công!");
+                    location.reload();
+                } else {
+                    alert("❌ Lỗi: " + (data.error || 'Không xác định'));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('❌ Lỗi kết nối: ' + err.message);
+            }
+        });
+
+
+        // gọi khi trang load
+        window.addEventListener("DOMContentLoaded", loadTrays);
+
+
+        window.addEventListener("DOMContentLoaded", function () {
+            const codeInput = document.getElementById('medicineCode');
+            if (codeInput.value.trim()) {
+                codeInput.dispatchEvent(new Event('change'));
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập & Đăng ký - RIO TECH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> -->
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50 to-slate-100 flex items-center justify-center p-4">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .auth-card { box-shadow: 0 20px 60px rgba(0,0,0,0.1); }
+    .fade-slide { animation: fadeSlide 0.5s ease-in-out; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .input-focus:focus { @apply border-[#43a047] shadow-lg; }
+    .password-toggle { cursor: pointer; }
+  </style>
+
+  <div class="w-full max-w-md">
+    <!-- Logo Section -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-[#43a047] to-[#2e7d32] rounded-full shadow-lg mb-4">
+        <i class="fas fa-pharmacy text-white text-4xl"></i>
+      </div>
+      <h1 class="text-3xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+        RIO TECH
+      </h1>
+      <p class="text-gray-600 text-sm mt-1">Hệ thống quản lý thuốc thông minh</p>
+    </div>
+
+    <!-- Auth Card -->
+    <div id="authContainer" class="auth-card bg-white rounded-3xl shadow-2xl overflow-hidden fade-slide">
+      
+      <!-- Login Form -->
+      <div id="loginForm" class="p-8 space-y-6">
+        <div class="text-center mb-8">
+          <h2 class="text-2xl font-bold text-gray-900">
+            <i class="fas fa-sign-in-alt mr-2 text-[#43a047]"></i>Đăng Nhập
+          </h2>
+          <p class="text-gray-600 text-sm mt-2">Truy cập vào tài khoản của bạn</p>
+        </div>
+
+        <form method="POST" action="/login" class="space-y-5">
+          <!-- Email Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-envelope text-[#1e88e5] mr-2"></i>Email
+            </label>
+            <input 
+              id="loginEmail" 
+              name="email" 
+              type="email" 
+              required
+              placeholder="example@gmail.com"
+              class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+            >
+          </div>
+
+          <!-- Password Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-lock text-[#1e88e5] mr-2"></i>Mật Khẩu
+            </label>
+            <div class="relative">
+              <input 
+                id="loginPassword" 
+                name="password" 
+                type="password" 
+                required
+                placeholder="••••••••"
+                class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+              >
+              <button 
+                type="button" 
+                onclick="togglePassword('loginPassword')"
+                class="password-toggle absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+              >
+                <i class="fas fa-eye" id="loginPasswordIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember Me -->
+          <div class="flex items-center">
+            <input 
+              type="checkbox" 
+              id="rememberMe" 
+              name="remember_me"
+              class="w-5 h-5 border-2 border-gray-200 rounded text-[#43a047] focus:ring-[#43a047] cursor-pointer"
+            >
+            <label for="rememberMe" class="ml-3 text-sm text-gray-700 cursor-pointer">
+              Ghi nhớ tài khoản
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <button 
+            type="submit"
+            class="w-full bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white font-bold py-3 rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
+          >
+            <i class="fas fa-sign-in-alt"></i>
+            Đăng Nhập
+          </button>
+
+          <!-- Divider -->
+          <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center">
+              <div class="w-full border-t-2 border-gray-200"></div>
+            </div>
+            <div class="relative flex justify-center text-sm">
+              <span class="px-3 bg-white text-gray-600">hoặc</span>
+            </div>
+          </div>
+
+          <!-- Register Link -->
+          <p class="text-center text-gray-700">
+            Chưa có tài khoản?
+            <a 
+              href="#" 
+              onclick="toggleForm(event)" 
+              class="font-bold text-[#43a047] hover:text-[#2e7d32] transition-colors"
+            >
+              Đăng Ký Ngay
+            </a>
+          </p>
+        </form>
+      </div>
+
+      <!-- Register Form (Hidden) -->
+      <div id="registerForm" class="p-8 space-y-6 hidden">
+        <div class="text-center mb-8">
+          <h2 class="text-2xl font-bold text-gray-900">
+            <i class="fas fa-user-plus mr-2 text-[#1e88e5]"></i>Đăng Ký
+          </h2>
+          <p class="text-gray-600 text-sm mt-2">Tạo tài khoản mới để sử dụng hệ thống</p>
+        </div>
+
+        <form method="POST" action="/register" class="space-y-5">
+          <!-- Full Name Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-user text-[#43a047] mr-2"></i>Họ và Tên
+            </label>
+            <input 
+              id="registerName" 
+              name="name" 
+              type="text" 
+              required
+              placeholder="Nguyễn Văn A"
+              class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+            >
+          </div>
+
+          <!-- Email Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-envelope text-[#1e88e5] mr-2"></i>Email
+            </label>
+            <input 
+              id="registerEmail" 
+              name="email" 
+              type="email" 
+              required
+              placeholder="example@gmail.com"
+              class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+            >
+          </div>
+
+          <!-- Password Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-lock text-[#1e88e5] mr-2"></i>Mật Khẩu
+            </label>
+            <div class="relative">
+              <input 
+                id="registerPassword" 
+                name="password" 
+                type="password" 
+                required
+                placeholder="••••••••"
+                class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+              >
+              <button 
+                type="button" 
+                onclick="togglePassword('registerPassword')"
+                class="password-toggle absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+              >
+                <i class="fas fa-eye" id="registerPasswordIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Confirm Password Field -->
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-3">
+              <i class="fas fa-lock-open text-[#1e88e5] mr-2"></i>Xác Nhận Mật Khẩu
+            </label>
+            <div class="relative">
+              <input 
+                id="confirmPassword" 
+                name="confirm_password" 
+                type="password" 
+                required
+                placeholder="••••••••"
+                class="input-focus w-full px-5 py-3 border-2 border-gray-200 rounded-lg bg-gray-50 focus:bg-white focus:outline-none focus:border-[#43a047] transition-all duration-200"
+              >
+              <button 
+                type="button" 
+                onclick="togglePassword('confirmPassword')"
+                class="password-toggle absolute right-4 top-3.5 text-gray-400 hover:text-gray-600"
+              >
+                <i class="fas fa-eye" id="confirmPasswordIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Terms & Conditions -->
+          <div class="flex items-start gap-3">
+            <input 
+              type="checkbox" 
+              id="agreeTerms"
+              required
+              class="w-5 h-5 border-2 border-gray-200 rounded text-[#1e88e5] focus:ring-[#1e88e5] cursor-pointer mt-1"
+            >
+            <label for="agreeTerms" class="text-sm text-gray-700 cursor-pointer">
+              Tôi đồng ý với <a href="#" class="text-[#1e88e5] hover:underline">điều khoản sử dụng</a> và <a href="#" class="text-[#1e88e5] hover:underline">chính sách bảo mật</a>
+            </label>
+          </div>
+
+          <!-- Submit Button -->
+          <button 
+            type="submit"
+            class="w-full bg-gradient-to-r from-[#1e88e5] to-[#1565c0] text-white font-bold py-3 rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-200 flex items-center justify-center gap-2"
+          >
+            <i class="fas fa-user-plus"></i>
+            Đăng Ký
+          </button>
+
+          <!-- Divider -->
+          <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center">
+              <div class="w-full border-t-2 border-gray-200"></div>
+            </div>
+            <div class="relative flex justify-center text-sm">
+              <span class="px-3 bg-white text-gray-600">hoặc</span>
+            </div>
+          </div>
+
+          <!-- Login Link -->
+          <p class="text-center text-gray-700">
+            Đã có tài khoản?
+            <a 
+              href="#" 
+              onclick="toggleForm(event)" 
+              class="font-bold text-[#1e88e5] hover:text-[#1565c0] transition-colors"
+            >
+              Đăng Nhập
+            </a>
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-8 text-gray-600 text-sm">
+      <p>© 2024 RIO TECH - Quản lý thuốc thông minh</p>
+      <p class="mt-2">
+        <i class="fas fa-shield-alt text-green-600"></i>
+        Bảo vệ dữ liệu của bạn với bảo mật cao
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function toggleForm(e) {
+      if (e) e.preventDefault();
+      const loginForm = document.getElementById('loginForm');
+      const registerForm = document.getElementById('registerForm');
+      loginForm.classList.toggle('hidden');
+      registerForm.classList.toggle('hidden');
+    }
+
+    function togglePassword(fieldId) {
+      const field = document.getElementById(fieldId);
+      const icon = document.getElementById(fieldId + 'Icon');
+      
+      if (field.type === 'password') {
+        field.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        field.type = 'password';
+        icon.classList.add('fa-eye');
+        icon.classList.remove('fa-eye-slash');
+      }
+    }
+
+    // Add smooth focus effects
+    document.querySelectorAll('input[type="email"], input[type="password"], input[type="text"]').forEach(input => {
+      input.addEventListener('focus', function() {
+        this.parentElement.classList.add('scale-105');
+      });
+      input.addEventListener('blur', function() {
+        this.parentElement.classList.remove('scale-105');
+      });
+    });
+  </script>
+</body>
+</html>

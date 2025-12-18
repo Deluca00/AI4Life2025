@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Trays - RIO TECH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #43a047;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 text-gray-900 min-h-screen font-sans p-4 sm:p-6">
+
+  <div class="container max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <a href="/" class="inline-flex items-center gap-2 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
+          <i class="fas fa-arrow-left"></i>
+          <span>Trang chủ</span>
+        </a>
+        <div class="flex-1 text-center">
+          <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+            <i class="fas fa-cube mr-2"></i>Quản Lý Trays
+          </h1>
+          <p class="text-gray-600 text-sm mt-1">RIO TECH - Quản lý vị trí lưu trữ</p>
+        </div>
+      </div>
+    </div>
+
+    <div x-data="trayManager()" x-init="init()" class="space-y-6">
+      <!-- Search / Sort / Add -->
+      <div class="flex flex-col sm:flex-row gap-4">
+        <input type="text" x-model.debounce.300ms="searchTerm" placeholder="Tìm kiếm theo Name hoặc ID..."
+          class="flex-1 px-5 py-3 border-2 border-gray-200 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/10 transition-colors shadow-sm">
+        <select x-model="sortBy" @change="sortTrays"
+          class="px-5 py-3 border-2 border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#1e88e5] transition-colors shadow-sm">
+          <option value="id">Sắp xếp theo ID</option>
+          <option value="name">Sắp xếp theo Name</option>
+          <option value="x">Sắp xếp theo X</option>
+          <option value="y">Sắp xếp theo Y</option>
+          <option value="z">Sắp xếp theo Z</option>
+        </select>
+        <button @click="openAddModal()" class="px-6 py-3 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white rounded-lg hover:shadow-lg transition-all font-bold">
+          <i class="fas fa-plus mr-2"></i>Thêm Tray
+        </button>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white">
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-hashtag mr-2"></i>ID</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-cube mr-2"></i>Name</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-arrow-right mr-2"></i>X</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-arrow-down mr-2"></i>Y</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-compress mr-2"></i>Z</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-cog mr-2"></i>Hành Động</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <template x-for="tray in filteredTrays" :key="tray.id">
+              <tr class="hover:bg-blue-50 transition-colors duration-200">
+                <td class="px-6 py-4 text-sm font-semibold text-gray-800" x-text="tray.id"></td>
+                <td class="px-6 py-4 text-sm font-semibold text-gray-800" x-text="tray.name"></td>
+                <td class="px-6 py-4 text-sm text-gray-600" x-text="formatNumber(tray.x)"></td>
+                <td class="px-6 py-4 text-sm text-gray-600" x-text="formatNumber(tray.y)"></td>
+                <td class="px-6 py-4 text-sm text-gray-600" x-text="formatNumber(tray.z)"></td>
+                <td class="px-6 py-4 text-sm font-medium space-x-2">
+                  <button @click="editTray(tray)" class="inline-flex items-center gap-1 bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition-all">
+                    <i class="fas fa-edit"></i><span>Sửa</span>
+                  </button>
+                  <button @click="deleteTray(tray.id)" class="inline-flex items-center gap-1 bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-all">
+                    <i class="fas fa-trash"></i><span>Xóa</span>
+                  </button>
+                </td>
+              </tr>
+            </template>
+            <tr x-show="filteredTrays.length === 0">
+              <td colspan="6" class="px-6 py-8 text-center text-gray-500 text-lg">
+                <i class="fas fa-inbox text-4xl mb-2 block opacity-50"></i>
+                Không tìm thấy trays nào
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal Add/Edit -->
+    <div x-show="showAddModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 backdrop-blur-sm" @click.self="closeModal()">
+      <div class="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-3xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+            <i :class="editingId ? 'fas fa-edit' : 'fas fa-cube'" class="mr-2"></i>
+            <span x-text="editingId ? 'Sửa Tray' : 'Thêm Tray'"></span>
+          </h2>
+          <button type="button" @click="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl transition-colors" title="Đóng">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <form @submit.prevent="saveTray" class="space-y-5">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+              <i class="fas fa-cube text-[#43a047] mr-1"></i>Tên Tray
+            </label>
+            <input type="text" x-model="currentTray.name" required placeholder="Ví dụ: A1, B2..." 
+              class="w-full border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/20 transition-all bg-white">
+          </div>
+          
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="fas fa-arrow-right text-[#1e88e5] mr-1"></i>X
+              </label>
+              <input type="number" step="0.1" x-model="currentTray.x" required placeholder="0.0" 
+                class="w-full border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/20 transition-all bg-white">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="fas fa-arrow-down text-[#43a047] mr-1"></i>Y
+              </label>
+              <input type="number" step="0.1" x-model="currentTray.y" required placeholder="0.0" 
+                class="w-full border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#43a047] focus:ring-2 focus:ring-[#43a047]/20 transition-all bg-white">
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">
+                <i class="fas fa-compress text-[#1e88e5] mr-1"></i>Z
+              </label>
+              <input type="number" step="0.1" x-model="currentTray.z" required placeholder="0.0" 
+                class="w-full border-2 border-gray-300 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/20 transition-all bg-white">
+            </div>
+          </div>
+          
+          <div class="flex justify-end gap-3 pt-6 border-t border-gray-200">
+            <button type="button" @click="closeModal()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-semibold flex items-center gap-2">
+              <i class="fas fa-times"></i>Hủy
+            </button>
+            <button type="submit" class="px-6 py-3 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white rounded-lg hover:shadow-lg transition-all font-semibold flex items-center gap-2">
+              <i class="fas fa-save"></i>Lưu
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div x-show="showToast" x-transition class="fixed bottom-4 right-4 p-4 rounded-lg shadow-lg max-w-sm" 
+      :class="toastType === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'">
+      <p x-text="toastMessage"></p>
+    </div>
+  </div>
+
+  <script>
+    function trayManager() {
+      const API_BASE = '/api/trays';
+
+      return {
+        trays: [],
+        filteredTrays: [],
+        searchTerm: '',
+        sortBy: 'id',
+        editingId: null,
+        showAddModal: false,
+        showToast: false,
+        toastMessage: '',
+        toastType: 'success', // 'success' or 'error'
+        currentTray: { id: null, name: '', x: '', y: '', z: '' },
+
+        async init() {
+          await this.fetchTrays();
+          this.$watch('searchTerm', () => this.filterTrays());
+        },
+
+        async fetchTrays() {
+          try {
+            const res = await fetch(API_BASE);
+            const json = await res.json();
+            if (json.success && json.data) {
+              this.trays = json.data;
+            } else {
+              this.trays = [];
+              this.showNotification('Lỗi tải dữ liệu', 'error');
+            }
+            this.filterTrays();
+          } catch (e) {
+            console.error('Fetch error:', e);
+            this.showNotification('Lỗi kết nối server', 'error');
+          }
+        },
+
+        filterTrays() {
+          const q = this.searchTerm.trim().toLowerCase();
+          this.filteredTrays = this.trays.filter(t =>
+            !q || 
+            String(t.id).includes(q) ||
+            (t.name || '').toLowerCase().includes(q)
+          );
+          this.sortTrays();
+        },
+
+        sortTrays() {
+          const key = this.sortBy;
+          this.filteredTrays.sort((a, b) => {
+            const aVal = a[key];
+            const bVal = b[key];
+            if (typeof aVal === 'string') {
+              return (aVal || '').localeCompare(bVal || '', 'vi');
+            }
+            return Number(aVal) - Number(bVal);
+          });
+        },
+
+        formatNumber(num) {
+          const n = Number(num);
+          return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+        },
+
+        openAddModal() {
+          this.editingId = null;
+          this.currentTray = { id: null, name: '', x: '', y: '', z: '' };
+          this.showAddModal = true;
+        },
+
+        editTray(tray) {
+          this.editingId = tray.id;
+          this.currentTray = { ...tray };
+          this.showAddModal = true;
+        },
+
+        closeModal() {
+          this.showAddModal = false;
+          this.editingId = null;
+          this.currentTray = { id: null, name: '', x: '', y: '', z: '' };
+        },
+
+        async saveTray() {
+          if (!this.currentTray.name.trim()) {
+            this.showNotification('Vui lòng nhập tên tray', 'error');
+            return;
+          }
+
+          try {
+            const payload = {
+              name: this.currentTray.name.trim(),
+              x: parseFloat(this.currentTray.x),
+              y: parseFloat(this.currentTray.y),
+              z: parseFloat(this.currentTray.z)
+            };
+
+            // Validation
+            if (!payload.name || !Number.isFinite(payload.x) || !Number.isFinite(payload.y) || !Number.isFinite(payload.z)) {
+              this.showNotification('Dữ liệu không hợp lệ', 'error');
+              return;
+            }
+
+            let url = API_BASE;
+            let method = 'POST';
+
+            if (this.editingId) {
+              url = `${API_BASE}/${this.editingId}`;
+              method = 'PUT';
+            }
+
+            const res = await fetch(url, {
+              method: method,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            const json = await res.json();
+            if (json.success) {
+              this.showNotification(
+                this.editingId ? 'Cập nhật thành công!' : 'Thêm thành công!',
+                'success'
+              );
+              this.closeModal();
+              await this.fetchTrays();
+            } else {
+              this.showNotification(json.error || 'Lỗi: Không thể lưu dữ liệu', 'error');
+            }
+          } catch (e) {
+            console.error('Save error:', e);
+            this.showNotification('Lỗi: ' + e.message, 'error');
+          }
+        },
+
+        async deleteTray(id) {
+          if (!confirm('Bạn có chắc chắn muốn xóa tray này?')) return;
+
+          try {
+            const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+            const json = await res.json();
+
+            if (json.success) {
+              this.showNotification('Xóa thành công!', 'success');
+              await this.fetchTrays();
+            } else {
+              this.showNotification(json.error || 'Xóa thất bại', 'error');
+            }
+          } catch (e) {
+            console.error('Delete error:', e);
+            this.showNotification('Lỗi xóa tray: ' + e.message, 'error');
+          }
+        },
+
+        showNotification(msg, type = 'success') {
+          this.toastMessage = msg;
+          this.toastType = type;
+          this.showToast = true;
+          setTimeout(() => (this.showToast = false), 3000);
+        }
+      };
+    }
+  </script>
+</body>
+</html>

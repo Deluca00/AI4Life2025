@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1" name="viewport" />
+  <title>Thông Tin Thuốc - RIO TECH</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap');
+
+    body {
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    .medicine-table tbody tr:hover {
+      background-color: #f0fdf4;
+      transition: all 0.3s ease;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-instock {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-lowstock {
+      background: #fed7aa;
+      color: #7c2d12;
+    }
+
+    .status-outofstock {
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+
+    .medicine-detail-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 20px;
+    }
+
+    .medicine-detail-modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .search-bar {
+      position: relative;
+    }
+
+    .search-bar input {
+      width: 100%;
+      padding: 12px 40px 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .search-bar input:focus {
+      outline: none;
+      border-color: #43a047;
+      box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #9ca3af;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 via-blue-50 to-green-50 text-gray-900 select-none">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white shadow-lg sticky top-0 z-40">
+    <div class="container mx-auto px-4 py-4 sm:py-5">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <a href="/" class="text-3xl font-bold tracking-widest hover:opacity-80 transition">RIO TECH</a>
+          <div class="hidden sm:flex gap-2 text-xl opacity-80">
+            <i class="fas fa-pills"></i>
+            <i class="fas fa-list-ul"></i>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl sm:text-3xl font-bold" id="vn-clock">02:18</div>
+          <div class="text-xs opacity-90">Danh Sách Thuốc</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-2 sm:px-4 py-6 sm:py-8 pb-32">
+    <!-- Page Title -->
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold text-gray-800 flex items-center gap-3">
+        <i class="fas fa-notes-medical text-[#43a047]"></i> Thông Tin Thuốc
+      </h1>
+      <p class="text-gray-600 mt-2">Quản lý và xem thông tin chi tiết tất cả các loại thuốc trong hệ thống</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#43a047]">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Tổng Loại Thuốc</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#43a047]" id="statTotalMedicines">--</p>
+          </div>
+          <div class="text-4xl text-[#43a047] opacity-20">
+            <i class="fas fa-pills"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#1e88e5]">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Còn Hàng</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#1e88e5]" id="statInStock">--</p>
+          </div>
+          <div class="text-4xl text-[#1e88e5] opacity-20">
+            <i class="fas fa-check-circle"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#e53935]">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Hết Hàng</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#e53935]" id="statOutOfStock">--</p>
+          </div>
+          <div class="text-4xl text-[#e53935] opacity-20">
+            <i class="fas fa-times-circle"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search & Filter Section -->
+    <div class="bg-white rounded-3xl shadow-lg p-6 mb-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" id="searchInput" placeholder="Tìm kiếm thuốc..." />
+        </div>
+
+        <select id="categoryFilter" class="px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#43a047]">
+          <option value="">Tất cả danh mục</option>
+          <option value="Thuốc chữa bệnh">Thuốc chữa bệnh</option>
+          <option value="Vitamin">Vitamin</option>
+          <option value="Kháng sinh">Kháng sinh</option>
+          <option value="Khác">Khác</option>
+        </select>
+
+        <select id="statusFilter" class="px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#43a047]">
+          <option value="">Tất cả trạng thái</option>
+          <option value="in-stock">Còn hàng</option>
+          <option value="low-stock">Tồn kho thấp</option>
+          <option value="out-of-stock">Hết hàng</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Medicines Table -->
+    <div class="bg-white rounded-3xl shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="medicine-table w-full">
+          <thead>
+            <tr class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white">
+              <th class="px-6 py-4 text-left font-bold">Tên Thuốc</th>
+              <th class="px-6 py-4 text-left font-bold">Thành Phần</th>
+              <th class="px-6 py-4 text-center font-bold">Tồn Kho</th>
+              <th class="px-6 py-4 text-center font-bold">Giá</th>
+              <th class="px-6 py-4 text-center font-bold">Trạng Thái</th>
+              <th class="px-6 py-4 text-center font-bold">Hành Động</th>
+            </tr>
+          </thead>
+          <tbody id="medicinesTableBody">
+            <tr>
+              <td colspan="6" class="text-center py-12 text-gray-500">
+                <i class="fas fa-spinner fa-spin text-2xl mb-4"></i>
+                <p>Đang tải dữ liệu...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex justify-center gap-2 mt-8">
+      <button id="prevBtn" class="px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-700 hover:border-[#43a047] hover:text-[#43a047] transition">
+        <i class="fas fa-chevron-left mr-2"></i>Trước
+      </button>
+      <div id="paginationInfo" class="px-4 py-2 text-gray-600 font-semibold">
+        Trang 1
+      </div>
+      <button id="nextBtn" class="px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-700 hover:border-[#43a047] hover:text-[#43a047] transition">
+        Sau<i class="fas fa-chevron-right ml-2"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Medicine Detail Modal -->
+  <div id="medicineDetailModal" class="medicine-detail-modal">
+    <div class="modal-content">
+      <div class="flex justify-between items-start mb-6">
+        <div>
+          <h2 class="text-3xl font-bold text-gray-800" id="modalTitle">--</h2>
+          <p class="text-gray-600 mt-2" id="modalCategory">--</p>
+        </div>
+        <button onclick="closeMedicineDetail()" class="text-gray-500 hover:text-gray-700 text-2xl">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+        <div class="space-y-4">
+          <div class="p-4 rounded-lg bg-gray-50">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Thành Phần Chính</p>
+            <p class="text-lg text-gray-800" id="modalActiveIngredient">--</p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-gray-50">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Liều Dùng</p>
+            <p class="text-lg text-gray-800" id="modalDosage">--</p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-gray-50">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Hình Thức</p>
+            <p class="text-lg text-gray-800" id="modalForm">--</p>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="p-4 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Tồn Kho</p>
+            <p class="text-3xl font-bold text-green-600" id="modalStock">0</p>
+            <p class="text-xs text-gray-500 mt-2" id="modalStockStatus">--</p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 border-l-4 border-blue-500">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Giá</p>
+            <p class="text-3xl font-bold text-blue-600" id="modalPrice">--</p>
+          </div>
+
+          <div class="p-4 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 border-l-4 border-purple-500">
+            <p class="text-sm text-gray-600 font-semibold mb-2">Trạng Thái</p>
+            <div id="modalStatusBadge" class="status-badge status-instock">Còn hàng</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-lg bg-yellow-50 border-l-4 border-yellow-500 mb-8">
+        <p class="text-sm text-gray-600 font-semibold mb-2">Ghi Chú & Hướng Dẫn</p>
+        <p class="text-gray-800" id="modalNotes">--</p>
+      </div>
+
+      <div class="flex gap-4">
+        <button onclick="closeMedicineDetail()" class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg font-bold hover:bg-gray-300 transition">
+          <i class="fas fa-times mr-2"></i>Đóng
+        </button>
+        <button onclick="editMedicine()" class="flex-1 px-6 py-3 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white rounded-lg font-bold hover:shadow-lg transition">
+          <i class="fas fa-edit mr-2"></i>Chỉnh Sửa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-2xl flex justify-between sm:justify-center space-x-4 sm:space-x-20 py-2 sm:py-3 px-2 sm:px-0 z-50">
+    <button onclick="window.location.href='/'" class="text-gray-600 text-xl sm:text-2xl hover:text-[#43a047] hover:scale-110 transition">
+      <i class="fas fa-home"></i>
+    </button>
+    <button class="text-[#e53935] text-xl sm:text-2xl hover:scale-110 transition" onclick="window.location.href='/nhapthuoc'">
+      <i class="fas fa-pills"></i>
+    </button>
+    <button class="text-[#1e88e5] text-xl sm:text-2xl hover:scale-110 transition" onclick="window.location.href='/banthuoc'">
+      <i class="fas fa-cash-register"></i>
+    </button>
+    <button class="text-purple-500 text-xl sm:text-2xl hover:scale-110 transition" onclick="window.location.href='/td_page'">
+      <i class="fas fa-map-marker-alt"></i>
+    </button>
+    <button class="text-orange-500 text-xl sm:text-2xl hover:scale-110 transition">
+      <i class="fas fa-notes-medical"></i>
+    </button>
+  </nav>
+
+  <script>
+    // Clock
+    function updateVNClock() {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const vnTime = new Date(utc + (7 * 60 * 60 * 1000));
+      let hours = vnTime.getHours();
+      let minutes = vnTime.getMinutes();
+      hours = hours < 10 ? '0' + hours : hours;
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+      document.getElementById('vn-clock').textContent = `${hours}:${minutes}`;
+    }
+    updateVNClock();
+    setInterval(updateVNClock, 1000);
+
+    // State
+    let medicines = [];
+    let filteredMedicines = [];
+    let currentPage = 1;
+    const pageSize = 10;
+    let selectedMedicine = null;
+
+    // Fetch medicines
+    async function loadMedicines() {
+      try {
+        const res = await fetch('/api/medicines');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data.success && Array.isArray(data.medicines)) {
+          medicines = data.medicines;
+          updateStats();
+          applyFilters();
+          renderTable();
+        }
+      } catch (e) {
+        console.error('❌ Lỗi tải dữ liệu:', e);
+        document.getElementById('medicinesTableBody').innerHTML = `
+          <tr><td colspan="6" class="text-center py-12 text-red-600">Lỗi tải dữ liệu: ${e.message}</td></tr>
+        `;
+      }
+    }
+
+    // Update stats
+    function updateStats() {
+      const total = medicines.length;
+      const inStock = medicines.filter(m => m.quantity > 10).length;
+      const outOfStock = medicines.filter(m => m.quantity === 0).length;
+
+      document.getElementById('statTotalMedicines').textContent = total;
+      document.getElementById('statInStock').textContent = inStock;
+      document.getElementById('statOutOfStock').textContent = outOfStock;
+    }
+
+    // Get status
+    function getStatus(quantity) {
+      if (quantity === 0) return 'out-of-stock';
+      if (quantity < 10) return 'low-stock';
+      return 'in-stock';
+    }
+
+    function getStatusBadge(status) {
+      const badges = {
+        'in-stock': { text: 'Còn hàng', class: 'status-instock' },
+        'low-stock': { text: 'Tồn kho thấp', class: 'status-lowstock' },
+        'out-of-stock': { text: 'Hết hàng', class: 'status-outofstock' }
+      };
+      return badges[status] || badges['in-stock'];
+    }
+
+    // Filters
+    function applyFilters() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const category = document.getElementById('categoryFilter').value;
+      const status = document.getElementById('statusFilter').value;
+
+      filteredMedicines = medicines.filter(m => {
+        const matchSearch = m.name.toLowerCase().includes(search) || 
+                          (m.active_ingredient && m.active_ingredient.toLowerCase().includes(search));
+        const matchCategory = !category || m.category === category;
+        const matchStatus = !status || getStatus(m.quantity) === status;
+        return matchSearch && matchCategory && matchStatus;
+      });
+
+      currentPage = 1;
+      renderTable();
+    }
+
+    // Render table
+    function renderTable() {
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
+      const pageData = filteredMedicines.slice(start, end);
+      const totalPages = Math.ceil(filteredMedicines.length / pageSize);
+
+      let html = '';
+      if (pageData.length === 0) {
+        html = '<tr><td colspan="6" class="text-center py-12 text-gray-500">Không tìm thấy thuốc nào</td></tr>';
+      } else {
+        html = pageData.map(m => {
+          const status = getStatus(m.quantity);
+          const badge = getStatusBadge(status);
+          return `
+            <tr class="border-t hover:bg-gray-50">
+              <td class="px-6 py-4 font-semibold text-gray-800">${m.name}</td>
+              <td class="px-6 py-4 text-gray-600 text-sm">${m.active_ingredient || '--'}</td>
+              <td class="px-6 py-4 text-center font-bold text-[#43a047]">${m.quantity}</td>
+              <td class="px-6 py-4 text-center font-bold text-blue-600">${m.price || '--'} đ</td>
+              <td class="px-6 py-4 text-center">
+                <span class="status-badge ${badge.class}">${badge.text}</span>
+              </td>
+              <td class="px-6 py-4 text-center">
+                <button onclick="openMedicineDetail(${m.id})" class="px-4 py-2 bg-[#43a047] text-white rounded-lg hover:bg-[#2e7d32] transition font-semibold">
+                  <i class="fas fa-eye mr-1"></i>Chi tiết
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('medicinesTableBody').innerHTML = html;
+      document.getElementById('paginationInfo').textContent = `Trang ${currentPage} / ${Math.max(1, totalPages)}`;
+      document.getElementById('prevBtn').disabled = currentPage === 1;
+      document.getElementById('nextBtn').disabled = currentPage === totalPages || totalPages === 0;
+    }
+
+    // Modals
+    function openMedicineDetail(medicineId) {
+      selectedMedicine = medicines.find(m => m.id === medicineId);
+      if (!selectedMedicine) return;
+
+      const status = getStatus(selectedMedicine.quantity);
+      const badge = getStatusBadge(status);
+
+      document.getElementById('modalTitle').textContent = selectedMedicine.name;
+      document.getElementById('modalCategory').textContent = selectedMedicine.category || 'N/A';
+      document.getElementById('modalActiveIngredient').textContent = selectedMedicine.active_ingredient || '--';
+      document.getElementById('modalDosage').textContent = selectedMedicine.dosage || '--';
+      document.getElementById('modalForm').textContent = selectedMedicine.form || '--';
+      document.getElementById('modalStock').textContent = selectedMedicine.quantity;
+      document.getElementById('modalPrice').textContent = (selectedMedicine.price || 0).toLocaleString() + ' đ';
+      document.getElementById('modalNotes').textContent = selectedMedicine.notes || 'Không có ghi chú';
+
+      const statusEl = document.getElementById('modalStatusBadge');
+      statusEl.className = 'status-badge ' + badge.class;
+      statusEl.textContent = badge.text;
+
+      const stockStatus = selectedMedicine.quantity === 0 ? 'Hết hàng' : 
+                         selectedMedicine.quantity < 10 ? 'Tồn kho thấp' : 'Còn hàng';
+      document.getElementById('modalStockStatus').textContent = stockStatus;
+
+      document.getElementById('medicineDetailModal').classList.add('open');
+    }
+
+    function closeMedicineDetail() {
+      document.getElementById('medicineDetailModal').classList.remove('open');
+      selectedMedicine = null;
+    }
+
+    function editMedicine() {
+      if (selectedMedicine) {
+        alert('Chức năng chỉnh sửa sẽ được cập nhật sớm');
+      }
+    }
+
+    // Event listeners
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+    document.getElementById('statusFilter').addEventListener('change', applyFilters);
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderTable();
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      const totalPages = Math.ceil(filteredMedicines.length / pageSize);
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderTable();
+      }
+    });
+
+    // Close modal on click outside
+    document.getElementById('medicineDetailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'medicineDetailModal') {
+        closeMedicineDetail();
+      }
+    });
+
+    // Initialize
+    loadMedicines();
+    setInterval(loadMedicines, 30000);
+  </script>
+</body>
+</html>

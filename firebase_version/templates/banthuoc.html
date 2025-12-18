@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Bán Thuốc - RIO TECH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> -->
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Inter', sans-serif;
+        }
+
+        #medicineEntries {
+            position: relative;
+        }
+
+        #addMedicine {
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
+        }
+
+        @media (min-width: 640px) {
+            #addMedicine {
+                position: static;
+            }
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            z-index: 50;
+        }
+
+        .autocomplete-item {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        .autocomplete-item:hover {
+            background: #f1f5f9;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 sm:p-6">
+    <div class="container max-w-4xl w-full mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <a href="/" class="inline-flex items-center gap-2 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Trang chủ</span>
+                </a>
+                <div class="flex-1 text-center">
+                    <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+                        <i class="fas fa-receipt mr-2"></i>Bán Thuốc
+                    </h1>
+                    <p class="text-gray-600 text-sm mt-1">RIO TECH - Quản lý bán hàng</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Form Card -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 mb-6">
+
+            <form id="sellMedicineForm" class="space-y-6">
+                <!-- Section: Thông tin khách -->
+                <div class="bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl p-5 border-l-4 border-[#1e88e5]">
+                    <h2 class="text-lg font-bold text-[#1e88e5] mb-4">
+                        <i class="fas fa-user mr-2"></i>Thông Tin Khách Hàng
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-user-circle text-[#43a047] mr-1"></i>Tên Người Mua
+                            </label>
+                            <input type="text" id="username" name="username" required
+                                class="w-full border-2 border-gray-200 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                        </div>
+                        <div>
+                            <label for="hometown" class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-map-marker-alt text-[#43a047] mr-1"></i>Quê Quán
+                            </label>
+                            <input type="text" id="hometown" name="hometown" required
+                                class="w-full border-2 border-gray-200 rounded-lg p-3 text-gray-900 placeholder-gray-500 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                        </div>
+                        <div>
+                            <label for="dateOfBirth" class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-birthday-cake text-[#43a047] mr-1"></i>Ngày Sinh
+                            </label>
+                            <input type="date" id="dateOfBirth" name="dateOfBirth" required
+                                class="w-full border-2 border-gray-200 rounded-lg p-3 text-gray-900 focus:outline-none focus:border-[#1e88e5] focus:ring-2 focus:ring-[#1e88e5]/10 transition-colors bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Thông tin thuốc -->
+                <div class="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-5 border-l-4 border-[#43a047]">
+                    <h2 class="text-lg font-bold text-[#43a047] mb-4">
+                        <i class="fas fa-pills mr-2"></i>Thông Tin Thuốc
+                    </h2>
+                    <div id="medicineEntries" class="space-y-4">
+                        <div class="bg-white rounded-xl p-4 border-2 border-gray-200 medicine-entry space-y-4 relative">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                <div class="relative">
+                                    <label for="medicineName_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-tablet-alt text-[#43a047] mr-1"></i>Tên Thuốc
+                                    </label>
+                                    <input type="text" id="medicineName_0" name="medicineName_0" required
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors"
+                                        placeholder="Nhập tên thuốc" autocomplete="off">
+                                    <input type="hidden" id="medicineId_0" name="medicineId_0">
+                                    <div id="autocomplete_0" class="autocomplete-list hidden"></div>
+                                </div>
+                                <div>
+                                    <label for="quantity_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-warehouse text-[#1e88e5] mr-1"></i>Kho
+                                    </label>
+                                    <input type="text" id="quantity_0" name="quantity_0" readonly
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gray-100">
+                                </div>
+                                <div>
+                                    <label for="strip_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-layer-group text-[#43a047] mr-1"></i>Vỉ/Hộp
+                                    </label>
+                                    <input type="number" readonly id="strip_0" name="strip_0" min="1"
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gray-100">
+                                </div>
+                                <div>
+                                    <label for="pill_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-capsules text-[#1e88e5] mr-1"></i>Viên/Vỉ
+                                    </label>
+                                    <input type="number" readonly id="pill_0" name="pill_0" min="1"
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gray-100">
+                                </div>
+                                <div>
+                                    <label for="price_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-dollar-sign text-[#43a047] mr-1"></i>Giá (VND)
+                                    </label>
+                                    <input type="number" id="price_0" name="price_0" min="0" step="0.01"
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                                </div>
+                                <div>
+                                    <label for="unitSold_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-cubes text-[#1e88e5] mr-1"></i>Đơn Vị Bán
+                                    </label>
+                                    <select id="unitSold_0" name="unitSold_0"
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#1e88e5] transition-colors">
+                                        <option value="Hộp">Hộp</option>
+                                        <option value="Vỉ">Vỉ</option>
+                                        <option value="Viên">Viên</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="leftStockBox_0" class="hidden grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Vỉ dở</label>
+                                    <input type="number" id="leftStrip_0" readonly
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gray-100">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Viên dở</label>
+                                    <input type="number" id="leftPill_0" readonly
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gray-100">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="quantitySold_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-shopping-cart text-[#43a047] mr-1"></i>Số Lượng Bán
+                                    </label>
+                                    <input type="number" id="quantitySold_0" name="quantitySold_0" min="1"
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#43a047] transition-colors">
+                                </div>
+                                <div>
+                                    <label for="totalAmount_0" class="block text-sm font-semibold text-gray-700 mb-2">
+                                        <i class="fas fa-coins text-[#1e88e5] mr-1"></i>Thành Tiền (VND)
+                                    </label>
+                                    <input type="number" id="totalAmount_0" name="totalAmount_0" readonly
+                                        class="w-full border-2 border-gray-200 rounded-lg p-3 bg-gradient-to-r from-green-100 to-green-50 font-bold text-green-700">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="addMedicine"
+                    class="w-full bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white font-bold py-3 px-4 rounded-lg hover:shadow-lg transition-all hover:scale-105">
+                    <i class="fas fa-plus mr-2"></i>Thêm Thuốc
+                </button>
+
+                <!-- Section: Ghi chú & Ngày mua -->
+                <div class="bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-xl p-5 border-l-4 border-[#ffa500]">
+                    <h2 class="text-lg font-bold text-[#ff8c00] mb-4">
+                        <i class="fas fa-clipboard mr-2"></i>Thêm Thông Tin Thêm
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="doctorAdvice" class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-stethoscope text-[#ff8c00] mr-1"></i>Lời Khuyên Bác Sĩ
+                            </label>
+                            <textarea id="doctorAdvice" name="doctorAdvice" required
+                                class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#ffa500] transition-colors" 
+                                rows="3" placeholder="Nhập hướng dẫn sử dụng..."></textarea>
+                        </div>
+                        <div>
+                            <label for="purchaseDate" class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-calendar text-[#ffa500] mr-1"></i>Ngày Mua
+                            </label>
+                            <input type="date" id="purchaseDate" name="purchaseDate" required
+                                class="w-full border-2 border-gray-200 rounded-lg p-3 focus:outline-none focus:border-[#ffa500] transition-colors">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-[#1e88e5] to-[#1565c0] text-white font-bold py-3 px-4 rounded-lg hover:shadow-lg transition-all hover:scale-105">
+                    <i class="fas fa-check-circle mr-2"></i>Xác Nhận Bán Thuốc
+                </button>
+            </form>
+            <div id="result" class="mt-4 text-center text-gray-600"></div>
+        </div>
+    </div>
+</body>
+
+</html>
+<script>
+        // === AUTOCOMPLETE ===
+        function setupAutocomplete(index) {
+            const input = document.getElementById(`medicineName_${index}`);
+            const stockInput = document.getElementById(`quantity_${index}`);
+            const stripInput = document.getElementById(`strip_${index}`);
+            const pillInput = document.getElementById(`pill_${index}`);
+            const priceInput = document.getElementById(`price_${index}`);
+            const list = document.getElementById(`autocomplete_${index}`);
+            const leftStripInput = document.getElementById(`leftStrip_${index}`);
+            const leftPillInput = document.getElementById(`leftPill_${index}`);
+            const unitSelect = document.getElementById(`unitSold_${index}`);
+            const leftBox = document.getElementById(`leftStockBox_${index}`);
+            const medicineIdInput = document.getElementById(`medicineId_${index}`);
+
+
+
+            input.addEventListener("input", async () => {
+                const q = input.value.trim();
+                if (q.length < 1) {
+                    list.classList.add("hidden");
+                    list.innerHTML = "";
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`/autocomplete?query=${encodeURIComponent(q)}`);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+
+                    list.innerHTML = "";
+                    if (!Array.isArray(data) || data.length === 0) {
+                        list.classList.add("hidden");
+                        return;
+                    }
+
+                    data.forEach(item => {
+                        const div = document.createElement("div");
+                        div.className = "autocomplete-item";
+                        div.textContent = `${item.name}`;
+                        let leftStripData = 0;
+                        let leftPillData = 0;
+                        div.addEventListener("click", () => {
+                            input.value = item.name;
+                            if (stockInput) stockInput.value = item.quantity ?? 0;
+                            if (stripInput) stripInput.value = item.strip ?? 0;
+                            if (pillInput) pillInput.value = item.pill ?? 0;
+                            if (priceInput) priceInput.value = item.price ?? 0;
+                            leftStripData = item.left_strip ?? 0;
+                            leftPillData = item.left_pill ?? 0;
+                            if (medicineIdInput) medicineIdInput.value = item.id ?? "";
+                            list.classList.add("hidden");
+                            list.innerHTML = "";
+                        });
+                        list.appendChild(div);
+
+                        unitSelect.addEventListener("change", () => {
+                            if (unitSelect.value === "Vỉ" || unitSelect.value === "Viên") {
+                                leftBox.classList.remove("hidden");
+                                leftStripInput.value = leftStripData;
+                                leftPillInput.value = leftPillData;
+                            } else {
+                                leftBox.classList.add("hidden");
+                            }
+                        });
+
+                    });
+
+
+                    list.classList.remove("hidden");
+                } catch (e) {
+                    console.error(e);
+                    list.classList.add("hidden");
+                    list.innerHTML = "";
+                }
+            });
+
+            document.addEventListener("click", e => {
+                if (!list.contains(e.target) && e.target !== input) {
+                    list.classList.add("hidden");
+                    list.innerHTML = "";
+                }
+            });
+
+
+
+        }
+
+        function setupCalculation(index) {
+            const qtyInput = document.getElementById(`quantitySold_${index}`);
+            const priceInput = document.getElementById(`price_${index}`);
+            const stripInput = document.getElementById(`strip_${index}`);
+            const pillInput = document.getElementById(`pill_${index}`);
+            const unitSelect = document.getElementById(`unitSold_${index}`);
+            const totalInput = document.getElementById(`totalAmount_${index}`);
+
+            function calculate() {
+                const qty = parseFloat(qtyInput.value) || 0;
+                const price = parseFloat(priceInput.value) || 0;
+                const strip = parseFloat(stripInput.value) || 1;
+                const pill = parseFloat(pillInput.value) || 1;
+                let total = 0;
+
+                if (unitSelect.value === "Hộp") {
+                    total = qty * price;
+                } else if (unitSelect.value === "Vỉ") {
+                    total = qty * (price / strip);
+                } else if (unitSelect.value === "Viên") {
+                    total = qty * (price / (strip * pill));
+                }
+
+                totalInput.value = Math.round(total); // làm tròn VNĐ
+            }
+
+            qtyInput.addEventListener("input", calculate);
+            priceInput.addEventListener("input", calculate);
+            unitSelect.addEventListener("change", calculate);
+        }
+
+
+        // Khởi tạo autocomplete cho dòng đầu tiên
+        setupAutocomplete(0);
+
+        setupCalculation(0);
+
+        // Thêm dòng thuốc mới
+        let medicineCount = 1;
+        document.getElementById("addMedicine").addEventListener("click", () => {
+            const container = document.getElementById("medicineEntries");
+            const idx = medicineCount;
+            const div = document.createElement("div");
+            div.className = "medicine-entry space-y-4 border-b pb-4 relative";
+            div.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <div class="relative">
+          <label for="medicineName_${idx}" class="block text-sm font-medium text-gray-700">Tên Thuốc</label>
+          <input type="text" id="medicineName_${idx}" name="medicineName_${idx}" class="mt-1 block w-full rounded-md border p-3" placeholder="Nhập tên thuốc" autocomplete="off">
+           <input type="hidden" id="medicineId_${idx}" name="medicineId_${idx}">
+          <div id="autocomplete_${idx}" class="autocomplete-list hidden"></div>
+        </div>
+        <div>
+          <label for="quantity_${idx}" class="block text-sm font-medium text-gray-700">Số lượng trong kho</label>
+          <input type="number" id="quantity_${idx}" name="quantity_${idx}" readonly class="mt-1 block w-full rounded-md border p-3 bg-gray-100">
+        </div>
+        <div>
+          <label for="strip_${idx}" class="block text-sm font-medium text-gray-700">Số Vĩ Trong Hộp</label>
+          <input type="number" id="strip_${idx}" name="strip_${idx}" min="1" class="mt-1 block w-full rounded-md border p-3">
+        </div>
+        <div>
+          <label for="pill_${idx}" class="block text-sm font-medium text-gray-700">Số Viên Trong 1 Vĩ</label>
+          <input type="number" id="pill_${idx}" name="pill_${idx}" min="1" class="mt-1 block w-full rounded-md border p-3">
+        </div>
+        <div>
+          <label for="price_${idx}" class="block text-sm font-medium text-gray-700">Giá Tiền (VND)</label>
+          <input type="number" id="price_${idx}" name="price_${idx}" min="0" step="0.01" class="mt-1 block w-full rounded-md border p-3">
+        </div>
+        <div>
+          <label for="unitSold_${idx}" class="block text-sm font-medium text-gray-700">Đơn Vị Bán</label>
+          <select id="unitSold_${idx}" name="unitSold_${idx}" class="mt-1 block w-full rounded-md border p-3">
+            <option value="Hộp">Hộp</option>
+            <option value="Vỉ">Vỉ</option>
+            <option value="Viên">Viên</option>
+          </select>
+        </div>
+
+            <div id="leftStockBox_${idx}" class="hidden grid grid-cols-2 gap-3 mt-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Vỉ đang bán dở</label>
+          <input type="number" id="leftStrip_${idx}" readonly 
+                 class="mt-1 block w-full rounded-md border p-3 bg-gray-100">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Viên đang bán dở</label>
+          <input type="number" id="leftPill_${idx}" readonly 
+                 class="mt-1 block w-full rounded-md border p-3 bg-gray-100">
+        </div>
+      </div>
+
+        <div>
+          <label for="quantitySold_${idx}" class="block text-sm font-medium text-gray-700">Số Lượng Bán</label>
+          <input type="number" id="quantitySold_${idx}" name="quantitySold_${idx}" min="1" class="mt-1 block w-full rounded-md border p-3">
+        </div>
+        <div>
+          <label for="totalAmount_${idx}" class="block text-sm font-medium text-gray-700">Thành Tiền (VND)</label>
+          <input type="number" id="totalAmount_${idx}" name="totalAmount_${idx}" readonly class="mt-1 block w-full rounded-md border p-3 bg-gray-100">
+        </div>
+      </div>
+    `;
+            container.appendChild(div);
+            setupAutocomplete(idx);
+            setupCalculation(idx);
+            medicineCount++;
+        });
+
+        // Ngày mua mặc định hôm nay
+        window.addEventListener("DOMContentLoaded", () => {
+            const el = document.getElementById("purchaseDate");
+            if (el) el.value = new Date().toISOString().split("T")[0];
+        });
+
+
+        document.getElementById("sellMedicineForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            // Thông tin khách hàng
+            const customer_name = document.getElementById("username").value?.trim();
+            const hometown = document.getElementById("hometown").value?.trim();
+            const dob = document.getElementById("dateOfBirth").value?.trim();
+            const advice = document.getElementById("doctorAdvice").value?.trim();
+            const purchase_date = document.getElementById("purchaseDate").value?.trim();
+
+            // Validation dữ liệu khách hàng
+            const errors = [];
+            if (!customer_name) errors.push("Tên người mua không được trống");
+            if (!hometown) errors.push("Quê quán không được trống");
+            if (!dob) errors.push("Ngày sinh không được trống");
+            if (!advice) errors.push("Lời khuyên bác sĩ không được trống");
+            if (!purchase_date) errors.push("Ngày mua không được trống");
+
+            // Gom thông tin tất cả thuốc
+            const medicines = [];
+            document.querySelectorAll(".medicine-entry").forEach((entry, idx) => {
+                const medicineIdInput = entry.querySelector(`#medicineId_${idx}`);
+                const medicineNameInput = entry.querySelector(`#medicineName_${idx}`);
+                const qtyInput = entry.querySelector(`#quantitySold_${idx}`);
+                const unitInput = entry.querySelector(`#unitSold_${idx}`);
+
+                const medicineId = medicineIdInput?.value?.trim();
+                const medicineName = medicineNameInput?.value?.trim();
+                const qty = qtyInput?.value?.trim();
+                const unit = unitInput?.value?.trim();
+
+                // Kiểm tra từng field
+                if (!medicineId || !medicineName) {
+                    errors.push(`Dòng ${idx + 1}: Thuốc chưa được chọn từ danh sách`);
+                }
+                if (!qty || isNaN(qty) || qty <= 0) {
+                    errors.push(`Dòng ${idx + 1}: Số lượng bán không hợp lệ`);
+                }
+                if (!unit) {
+                    errors.push(`Dòng ${idx + 1}: Đơn vị bán không được chọn`);
+                }
+
+                if (medicineId && qty && unit && !isNaN(qty) && qty > 0) {
+                    medicines.push({ 
+                        medicine_id: parseInt(medicineId), 
+                        qty: parseInt(qty), 
+                        unit: unit 
+                    });
+                }
+            });
+
+            if (medicines.length === 0) {
+                errors.push("Vui lòng nhập ít nhất 1 thuốc!");
+            }
+
+            // Hiển thị lỗi nếu có
+            if (errors.length > 0) {
+                alert("❌ Lỗi:\n" + errors.join("\n"));
+                document.getElementById("result").textContent = "❌ " + errors.join(", ");
+                return;
+            }
+
+            try {
+                const res = await fetch("/sell", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        customer_name,
+                        hometown,
+                        dob,
+                        advice,
+                        purchase_date,
+                        medicines
+                    })
+                });
+
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    document.getElementById("result").textContent =
+                        `❌ Lỗi: ${data.error || "Không thể tạo hóa đơn"}`;
+                    return;
+                }
+
+                // ✅ Nhận file PDF thay vì JSON
+                if (data.pdf) {
+                    // Nếu backend trả về base64
+                    const byteCharacters = atob(data.pdf);
+                    const byteNumbers = new Array(byteCharacters.length);
+                    for (let i = 0; i < byteCharacters.length; i++) {
+                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                    }
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const blob = new Blob([byteArray], { type: 'application/pdf' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `hoadon_${Date.now()}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                } else if (res.headers.get('content-type')?.includes('application/pdf')) {
+                    // Nếu backend trả về blob trực tiếp
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `hoadon_${Date.now()}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                }
+
+                document.getElementById("result").textContent = "✅ Bán hàng thành công!";
+                setTimeout(() => {
+                    window.location.href = "/dashboard";
+                }, 1500);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("result").textContent = "❌ Có lỗi xảy ra khi gửi dữ liệu: " + err.message;
+            }
+        });
+
+
+
+
+    </script>
+
+</body>
+
+</html>

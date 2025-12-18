@@ -1,0 +1,2431 @@
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1" name="viewport" />
+  <title>Dashboard Medical</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
+  <!-- CSS tùy chọn - xóa nếu chạy trên liveserver -->
+  <!-- <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap');
+
+    body {
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    @keyframes pulse-low {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(229, 57, 53, .35);
+      }
+
+      50% {
+        box-shadow: 0 0 18px 6px rgba(229, 57, 53, .25);
+      }
+    }
+
+    .pulse-low {
+      animation: pulse-low 1.6s infinite;
+    }
+
+
+    .camera-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 20px;
+    }
+
+    .camera-modal.open {
+      display: flex;
+    }
+
+    .camera-grid {
+      width: 100%;
+      max-width: 1100px;
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .camera-card {
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000;
+      aspect-ratio: 4/3;
+      border: 4px solid #43a047;
+      /* viền màu xanh */
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      /* đổ bóng nhẹ */
+      /* hoặc 4/3 */
+    }
+
+    .camera-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .container {
+      max-width: 960px;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+      }
+    }
+
+    .grid {
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        gap: 2rem;
+      }
+    }
+
+    /* === Camera align tools === */
+    .cam-wrap {
+      position: relative;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 4/3
+    }
+
+    .cam-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform-origin: center center;
+      /* dùng biến để xoay/zoom/kéo */
+      --rot: 0deg;
+      --sx: 1;
+      --tx: 0px;
+      --ty: 0px;
+      transform: translate(var(--tx), var(--ty)) scale(var(--sx)) rotate(var(--rot));
+    }
+
+    .cam-toolbar {
+      position: absolute;
+      top: .5rem;
+      right: .5rem;
+      z-index: 10;
+      display: flex;
+      gap: .25rem;
+      background: rgba(0, 0, 0, .55);
+      padding: .25rem .35rem;
+      border-radius: .5rem
+    }
+
+    .cam-btn {
+      color: #fff;
+      font-size: .85rem;
+      line-height: 1;
+      padding: .25rem .4rem;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: .35rem;
+      cursor: pointer
+    }
+
+    .cam-label {
+      position: absolute;
+      top: .5rem;
+      left: .5rem;
+      z-index: 10;
+      background: rgba(0, 0, 0, .6);
+      color: #fff;
+      font-size: .75rem;
+      padding: .2rem .45rem;
+      border-radius: .35rem
+    }
+
+    /* === TRAY CELL STYLING === */
+    .tray-cell {
+      aspect-ratio: 1 / 1;
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 2px solid #d1d5db;
+      border-radius: 12px;
+      background: #f9fafb;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      font-weight: 600;
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    .tray-cell::before {
+      content: attr(data-tray);
+      font-size: 11px;
+      opacity: 0.6;
+      display: block;
+    }
+
+    .tray-cell::after {
+      content: attr(data-qty);
+      font-size: 16px;
+      font-weight: bold;
+      color: inherit;
+      display: block;
+    }
+
+    /* Hover effect */
+    .tray-cell:hover {
+      transform: translateY(-4px) scale(1.05);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Màu sắc tùy theo tồn kho */
+    /* Dồi dào: > 30 */
+    .tray-cell.qty-high {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+
+    /* Bình thường: 10-30 */
+    .tray-cell.qty-normal {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #713f12;
+    }
+
+    /* Ít: 1-9 */
+    .tray-cell.qty-low {
+      background: #fed7aa;
+      border-color: #f97316;
+      color: #7c2d12;
+    }
+
+    /* Hết: 0 */
+    .tray-cell.qty-empty {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #7f1d1d;
+      animation: pulse-empty 2s infinite;
+    }
+
+    @keyframes pulse-empty {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    /* Chưa dùng/setup */
+    .tray-cell.qty-unused {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+      color: #4b5563;
+      opacity: 0.6;
+    }
+
+    /* Ẩn các khay chẵn (A2, B2, C2... A4, B4, C4...) - chỉ hiển thị khay lẻ (A1, B1, C1... A3, B3, C3...) */
+    #tray-A2, #tray-B2, #tray-C2, #tray-D2, #tray-E2, #tray-F2, #tray-G2,
+    #tray-A4, #tray-B4, #tray-C4, #tray-D4, #tray-E4, #tray-F4, #tray-G4 {
+      display: none;
+    }
+
+    /* === TRAY GRID CONTAINER - Cropped View === */
+    .tray-grid-container {
+      position: relative;
+      max-height: 380px;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #f9fafb;
+      padding-bottom: 40px;
+    }
+
+    .tray-grid-container::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 80px;
+      background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.95));
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .tray-expand-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      z-index: 10;
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(67, 160, 71, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .tray-expand-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(67, 160, 71, 0.4);
+    }
+
+    /* === TRAY MODAL === */
+    .tray-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .tray-modal.open {
+      display: flex;
+    }
+
+    .tray-modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 1200px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tray-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 15px;
+    }
+
+    .tray-modal-header h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tray-modal-close {
+      background: #f3f4f6;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      color: #6b7280;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tray-modal-close:hover {
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+
+    .tray-modal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 16px;
+      auto-rows: minmax(100px, auto);
+      padding: 16px 0;
+    }
+
+    /* Header trong modal */
+    .tray-modal-grid > .text-center {
+      grid-column: span 1;
+      padding: 12px 0;
+      font-weight: 700;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    /* Tray cells trong modal - lớn hơn một chút */
+    .tray-modal-cell {
+      min-height: 100px;
+      font-size: 14px;
+    }
+
+    .tray-modal-cell:hover {
+      transform: translateY(-6px) scale(1.08);
+      box-shadow: 0 12px 24px rgba(67, 160, 71, 0.2);
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-gray-50 via-blue-50 to-green-50 text-gray-900 select-none">
+  <!-- Header with RIO TECH Branding -->
+  <div class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white shadow-lg sticky top-0 z-40">
+    <div class="container mx-auto px-4 py-4 sm:py-5">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="text-3xl font-bold tracking-widest">RIO TECH</div>
+          <div class="hidden sm:flex gap-2 text-xl opacity-80">
+            <i class="fas fa-pills"></i>
+            <i class="fas fa-heartbeat"></i>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl sm:text-3xl font-bold" id="vn-clock">02:18</div>
+          <div class="text-xs opacity-90">Hệ Thống Quản Lý Thuốc</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-2 sm:px-4 py-6 sm:py-8 pb-32">
+    <!-- Dashboard Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
+      <!-- Status Card 1 -->
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#43a047] hover:shadow-xl transition">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Tổng Thuốc</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#43a047]" id="statTotalMedicines">--</p>
+          </div>
+          <div class="text-4xl text-[#43a047] opacity-20">
+            <i class="fas fa-pills"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Card 2 -->
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#1e88e5] hover:shadow-xl transition">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Giao Dịch Hôm Nay</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#1e88e5]" id="statTodayTransactions">--</p>
+          </div>
+          <div class="text-4xl text-[#1e88e5] opacity-20">
+            <i class="fas fa-exchange-alt"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Card 3 -->
+      <div class="bg-white rounded-3xl shadow-lg p-4 sm:p-6 border-l-4 border-[#e53935] hover:shadow-xl transition">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-gray-600 text-sm font-semibold mb-1">Hết Hàng</p>
+            <p class="text-3xl sm:text-4xl font-bold text-[#e53935]" id="statOutOfStock">--</p>
+          </div>
+          <div class="text-4xl text-[#e53935] opacity-20">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+      <!-- Left Column: Weather & Health Stats -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Weather Card -->
+        <div class="bg-white rounded-3xl shadow-lg p-6 overflow-hidden">
+          <div class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-6 py-4 rounded-2xl mb-6 -mx-6 -mt-6">
+            <div class="flex justify-between items-center">
+              <div>
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                  <i class="fas fa-cloud"></i> Thời Tiết
+                </h3>
+                    <p class="text-sm text-green-100 mt-1" id="weatherLocation">Đang tải vị trí...</p>
+                  </div>
+                  <div class="text-5xl font-bold" id="currentWeatherTemp">--°C</div>
+                </div>
+              </div>
+              
+              <div class="space-y-4" id="weatherContainer">
+                <div class="text-center text-gray-500 py-8">Đang tải dữ liệu thời tiết...</div>
+              </div>
+            </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-3xl shadow-lg p-6">
+          <h3 class="text-xl font-bold mb-4 text-gray-800 flex items-center gap-2">
+            <i class="fas fa-rocket text-[#43a047]"></i> Hành Động Nhanh
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <button onclick="document.getElementById('btnNhapThuoc').click()" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-[#e53935] to-red-600 text-white hover:shadow-lg transition transform hover:scale-105">
+              <i class="fas fa-pills text-2xl mb-2"></i>
+              <span class="text-xs font-bold text-center">Nhập Thuốc</span>
+            </button>
+            <button onclick="document.getElementById('btnBanthuoc').click()" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-[#1e88e5] to-blue-600 text-white hover:shadow-lg transition transform hover:scale-105">
+              <i class="fas fa-cash-register text-2xl mb-2"></i>
+              <span class="text-xs font-bold text-center">Bán Thuốc</span>
+            </button>
+            <button onclick="document.getElementById('Btnthongtinthuoc').click()" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-[#43a047] to-green-600 text-white hover:shadow-lg transition transform hover:scale-105">
+              <i class="fas fa-notes-medical text-2xl mb-2"></i>
+              <span class="text-xs font-bold text-center">Danh Sách</span>
+            </button>
+            <button onclick="document.getElementById('tdBtn').click()" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 text-white hover:shadow-lg transition transform hover:scale-105">
+              <i class="fas fa-map-marker-alt text-2xl mb-2"></i>
+              <span class="text-xs font-bold text-center">Kệ Hàng</span>
+            </button>
+            <button onclick="window.location.href='/lichsu'" class="flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white hover:shadow-lg transition transform hover:scale-105">
+              <i class="fas fa-history text-2xl mb-2"></i>
+              <span class="text-xs font-bold text-center">Lịch Sử</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Environment Info -->
+      <div class="space-y-6">
+        <div class="bg-white rounded-3xl shadow-lg p-6">
+          <h3 class="text-lg font-bold mb-4 text-gray-800 flex items-center gap-2">
+            <i class="fas fa-leaf text-[#43a047]"></i> Môi Trường Kho
+          </h3>
+          <div class="space-y-3">
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-[#ffa500]">
+              <p class="text-sm text-gray-600 mb-1">Nhiệt Độ</p>
+              <p class="text-2xl font-bold text-[#ffa500]">23°C</p>
+              <p class="text-xs text-gray-500 mt-1">Bình thường</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-cyan-50 border-l-4 border-[#1e88e5]">
+              <p class="text-sm text-gray-600 mb-1">Độ Ẩm</p>
+              <p class="text-2xl font-bold text-[#1e88e5]">65%</p>
+              <p class="text-xs text-gray-500 mt-1">Bình thường</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-yellow-50 to-amber-50 border-l-4 border-[#ffc107]">
+              <p class="text-sm text-gray-600 mb-1">Ánh Sáng</p>
+              <p class="text-2xl font-bold text-[#ffc107]">500 lux</p>
+              <p class="text-xs text-gray-500 mt-1">Tối ưu</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="bg-white rounded-3xl shadow-lg p-6">
+          <h3 class="text-lg font-bold mb-4 text-gray-800 flex items-center gap-2">
+            <i class="fas fa-signal text-[#43a047]"></i> Trạng Thái
+          </h3>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+              <span class="text-sm font-semibold text-gray-700">Server</span>
+              <span class="inline-block w-3 h-3 rounded-full bg-green-500 animate-pulse"></span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+              <span class="text-sm font-semibold text-gray-700">Camera</span>
+              <span class="inline-block w-3 h-3 rounded-full bg-green-500 animate-pulse"></span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+              <span class="text-sm font-semibold text-gray-700">Database</span>
+              <span class="inline-block w-3 h-3 rounded-full bg-green-500 animate-pulse"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+          <!-- <div class="flex flex-col justify-center items-center sm:items-start">
+            <style>
+              @keyframes pulse-medical {
+
+                0%,
+                100% {
+                  box-shadow: 0 0 0 0 rgba(30, 136, 229, 0.4);
+                }
+
+                50% {
+                  box-shadow: 0 0 24px 8px rgba(30, 136, 229, 0.25);
+                }
+              }
+
+              .medical-animate {
+                animation: pulse-medical 1.8s infinite;
+              }
+
+              @keyframes rotate-medical {
+                0% {
+                  transform: rotate(-10deg);
+                }
+
+                50% {
+                  transform: rotate(10deg);
+                }
+
+                100% {
+                  transform: rotate(-10deg);
+                }
+              }
+
+              .medical-rotate {
+                animation: rotate-medical 2.2s infinite;
+              }
+
+              @keyframes glow-medical {
+
+                0%,
+                100% {
+                  filter: drop-shadow(0 0 0px #43a04788);
+                }
+
+                50% {
+                  filter: drop-shadow(0 0 16px #43a047cc);
+                }
+              }
+
+              .medical-glow {
+                animation: glow-medical 1.5s infinite;
+              }
+
+              @keyframes bounce-medical {
+
+                0%,
+                100% {
+                  transform: translateY(0);
+                }
+
+                50% {
+                  transform: translateY(-10px);
+                }
+              }
+
+              .medical-bounce {
+                animation: bounce-medical 1.2s infinite;
+              }
+
+              @keyframes spin-slow {
+                0% {
+                  transform: rotate(0);
+                }
+
+                100% {
+                  transform: rotate(360deg);
+                }
+              }
+
+              .animate-spin-slow {
+                animation: spin-slow 4s linear infinite;
+              }
+
+              @keyframes heartbeat-scale {
+
+                0%,
+                100% {
+                  transform: scale(1);
+                }
+
+                20% {
+                  transform: scale(1.18);
+                }
+
+                40% {
+                  transform: scale(0.95);
+                }
+
+                60% {
+                  transform: scale(1.12);
+                }
+
+                80% {
+                  transform: scale(0.98);
+                }
+              }
+
+              .heartbeat-real {
+                animation: heartbeat-scale 1.1s infinite;
+              }
+
+              @keyframes shimmer {
+                0% {
+                  opacity: 0.7;
+                }
+
+                50% {
+                  opacity: 1;
+                  filter: blur(2px);
+                }
+
+                100% {
+                  opacity: 0.7;
+                }
+              }
+
+              .shimmer {
+                animation: shimmer 1.3s infinite;
+              }
+
+              @keyframes float-particle {
+                0% {
+                  opacity: 0;
+                  transform: translateY(30px) scale(0.7);
+                }
+
+                10% {
+                  opacity: 1;
+                }
+
+                80% {
+                  opacity: 1;
+                }
+
+                100% {
+                  opacity: 0;
+                  transform: translateY(-60px) scale(1.2);
+                }
+              }
+
+              .particle {
+                position: absolute;
+                left: 50%;
+                color: #b3e5fc;
+                font-size: 1.1rem;
+                pointer-events: none;
+                z-index: 30;
+              }
+
+              .particle1 {
+                animation: float-particle 2.8s linear infinite;
+                animation-delay: 0s;
+              }
+
+              .particle2 {
+                animation: float-particle 2.8s linear infinite;
+                animation-delay: 0.7s;
+                left: 60%;
+              }
+
+              .particle3 {
+                animation: float-particle 2.8s linear infinite;
+                animation-delay: 1.4s;
+                left: 40%;
+              }
+            </style>
+            <div class="relative flex items-center justify-center w-20 h-28 sm:w-[100px] sm:h-[140px]">
+              <span class="particle particle1 shimmer" style="top:80px;">●</span>
+              <span class="particle particle2 shimmer" style="top:100px;">●</span>
+              <span class="particle particle3 shimmer" style="top:120px;">●</span>
+              <span
+                class="absolute left-1/2 top-2 -translate-x-1/2 text-[#e53935] text-3xl medical-animate medical-glow heartbeat-real z-30">
+                <i class="fas fa-heartbeat"></i>
+              </span>
+              <span
+                class="absolute left-1/2 top-10 -translate-x-1/2 text-[#43a047] text-3xl medical-rotate medical-bounce shimmer z-30">
+                <i class="fas fa-stethoscope"></i>
+              </span>
+              <span
+                class="absolute left-1/2 top-20 -translate-x-1/2 text-[#1e88e5] text-3xl animate-spin-slow medical-glow shimmer z-30">
+                <i class="fas fa-user-md"></i>
+              </span>
+              <span
+                class="absolute left-1/2 top-[90px] -translate-x-1/2 text-[#e53935] text-2xl medical-bounce shimmer z-30">
+                <i class="fas fa-briefcase-medical"></i>
+              </span>
+              <span
+                class="absolute left-1/2 top-[110px] -translate-x-1/2 text-[#43a047] text-xl medical-animate shimmer z-30">
+                <i class="fas fa-plus-circle"></i>
+              </span>
+              <div
+                class="absolute inset-0 rounded-lg bg-gradient-to-b from-white/90 via-[#e3f2fd]/70 to-[#e8f5e9]/80 border-2 border-[#43a047] shadow-2xl shadow-[#43a047]/40 z-10">
+              </div>
+              <div class="absolute left-2 top-2 w-3/4 h-2 rounded-full bg-white/60 shimmer z-40"></div>
+            </div>
+          </div> -->
+    <!-- Cameras & Tray System -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 mt-8">
+      <!-- Camera Feeds -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-3xl shadow-lg p-6 overflow-hidden">
+          <h3 class="text-xl font-bold mb-4 text-gray-800 flex items-center gap-2">
+            <i class="fas fa-video text-[#1e88e5]"></i> Camera Giám Sát
+          </h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="camera-card relative group cursor-pointer hover:shadow-xl transition">
+              <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Zone 5</span>
+              <img id="cam-5" alt="cam 5" src="/barcode_feed/0" class="w-full h-full object-cover rounded-2xl">
+              <div class="absolute inset-0 rounded-2xl border-2 border-[#43a047] opacity-0 group-hover:opacity-100 transition"></div>
+            </div>
+            <div class="camera-card relative group cursor-pointer hover:shadow-xl transition">
+              <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Zone 6</span>
+              <img id="cam-6" alt="cam 6" src="/barcode_feed/1" class="w-full h-full object-cover rounded-2xl">
+              <div class="absolute inset-0 rounded-2xl border-2 border-[#43a047] opacity-0 group-hover:opacity-100 transition"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tray System Highlight -->
+      <div class="bg-white rounded-3xl shadow-lg p-6">
+        <h3 class="text-xl font-bold mb-4 text-gray-800 flex items-center gap-2">
+          <i class="fas fa-cube text-[#ffa500]"></i> Kệ Hàng
+        </h3>
+        <div class="space-y-3">
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500">
+            <p class="text-sm text-gray-600">Dồi Dào</p>
+            <p class="text-2xl font-bold text-green-600">42 khay</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-yellow-50 to-amber-50 border-l-4 border-yellow-500">
+            <p class="text-sm text-gray-600">Bình Thường</p>
+            <p class="text-2xl font-bold text-amber-600">28 khay</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-red-500">
+            <p class="text-sm text-gray-600">Cần Nhập</p>
+            <p class="text-2xl font-bold text-red-600">8 khay</p>
+          </div>
+          <button onclick="document.getElementById('tdBtn').click()" class="w-full mt-4 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white font-bold py-3 rounded-full hover:shadow-lg transition transform hover:scale-105">
+            Quản Lý Kệ Hàng
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Tray Management Section -->
+    <div class="mt-8 bg-white rounded-3xl shadow-lg p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
+          <i class="fas fa-th text-[#43a047]"></i> Hệ Thống Lưu Trữ Thuốc
+        </h3>
+        <button onclick="document.getElementById('tdBtn').click()" class="text-sm bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-full hover:shadow-lg transition">
+          <i class="fas fa-edit mr-1"></i> Chỉnh Sửa
+        </button>
+      </div>
+      <div class="tray-grid-container">
+        <div class="grid grid-cols-7 gap-3 auto-rows-max" id="tray-grid-main">
+            <!-- Header: Các cột A-H -->
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">A</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">B</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">C</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">D</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">E</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">F</div>
+            <div class="text-center font-bold text-sm theme-text-secondary col-span-1">G</div>
+
+            <!-- Rows 1-4: Các ô khay -->
+            <!-- Row 1 -->
+            <div id="tray-A1" class="tray-cell" data-tray="A1"></div>
+            <div id="tray-B1" class="tray-cell" data-tray="B1"></div>
+            <div id="tray-C1" class="tray-cell" data-tray="C1"></div>
+            <div id="tray-D1" class="tray-cell" data-tray="D1"></div>
+            <div id="tray-E1" class="tray-cell" data-tray="E1"></div>
+            <div id="tray-F1" class="tray-cell" data-tray="F1"></div>
+            <div id="tray-G1" class="tray-cell" data-tray="G1"></div>
+
+            <!-- Row 2 -->
+            <div id="tray-A2" class="tray-cell" data-tray="A2"></div>
+            <div id="tray-B2" class="tray-cell" data-tray="B2"></div>
+            <div id="tray-C2" class="tray-cell" data-tray="C2"></div>
+            <div id="tray-D2" class="tray-cell" data-tray="D2"></div>
+            <div id="tray-E2" class="tray-cell" data-tray="E2"></div>
+            <div id="tray-F2" class="tray-cell" data-tray="F2"></div>
+            <div id="tray-G2" class="tray-cell" data-tray="G2"></div>
+
+            <!-- Row 3 -->
+            <div id="tray-A3" class="tray-cell" data-tray="A3"></div>
+            <div id="tray-B3" class="tray-cell" data-tray="B3"></div>
+            <div id="tray-C3" class="tray-cell" data-tray="C3"></div>
+            <div id="tray-D3" class="tray-cell" data-tray="D3"></div>
+            <div id="tray-E3" class="tray-cell" data-tray="E3"></div>
+            <div id="tray-F3" class="tray-cell" data-tray="F3"></div>
+            <div id="tray-G3" class="tray-cell" data-tray="G3"></div>
+
+            <!-- Row 4 -->
+            <div id="tray-A4" class="tray-cell" data-tray="A4"></div>
+            <div id="tray-B4" class="tray-cell" data-tray="B4"></div>
+            <div id="tray-C4" class="tray-cell" data-tray="C4"></div>
+            <div id="tray-D4" class="tray-cell" data-tray="D4"></div>
+            <div id="tray-E4" class="tray-cell" data-tray="E4"></div>
+            <div id="tray-F4" class="tray-cell" data-tray="F4"></div>
+            <div id="tray-G4" class="tray-cell" data-tray="G4"></div>
+        </div>
+        <button class="tray-expand-btn" onclick="openTrayModal()">
+          <i class="fas fa-expand"></i> Xem Toàn Bộ
+        </button>
+      </div>
+
+      <!-- Legend: Giải thích màu sắc -->
+          <div class="mt-8 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-green-50">
+              <div class="w-6 h-6 bg-green-100 border-2 border-green-500 rounded"></div>
+              <span class="font-semibold text-gray-700">Dồi dào</span>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-yellow-50">
+              <div class="w-6 h-6 bg-yellow-100 border-2 border-yellow-500 rounded"></div>
+              <span class="font-semibold text-gray-700">Bình thường</span>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-orange-50">
+              <div class="w-6 h-6 bg-orange-100 border-2 border-orange-500 rounded"></div>
+              <span class="font-semibold text-gray-700">Ít</span>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-red-50">
+              <div class="w-6 h-6 bg-red-100 border-2 border-red-500 rounded animate-pulse"></div>
+              <span class="font-semibold text-gray-700">Nguy hiểm</span>
+            </div>
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-gray-50">
+              <div class="w-6 h-6 bg-gray-200 border-2 border-gray-400 rounded"></div>
+              <span class="font-semibold text-gray-700">Chưa setup</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+
+    <div id="tray-tooltip"
+      class="hidden fixed z-50 p-3 rounded-lg bg-white border border-gray-200 shadow-xl text-xs max-w-[240px]"></div>
+
+
+
+
+
+
+    <nav
+      class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-2xl flex justify-between sm:justify-center space-x-4 sm:space-x-20 py-2 sm:py-3 px-2 sm:px-0 z-50">
+      <button class="text-[#43a047] text-xl sm:text-2xl hover:scale-110 transition">
+        <i class="fas fa-home"></i>
+      </button>
+      <button id="btnNhapThuoc" class="text-[#e53935] text-xl sm:text-2xl hover:scale-110 transition">
+        <i class="fas fa-pills"></i>
+      </button>
+      <button id="btnBanthuoc" class="text-[#1e88e5] text-xl sm:text-2xl hover:scale-110 transition">
+        <i class="fas fa-cash-register"></i>
+      </button>
+
+      <button id="tdBtn" class="text-purple-500 text-xl sm:text-2xl hover:scale-110 transition">
+        <i class="fas fa-map-marker-alt"></i>
+      </button>
+      <button id="Btnthongtinthuoc" class="text-orange-500 text-xl sm:text-2xl hover:scale-110 transition">
+        <i class="fas fa-notes-medical"></i>
+      </button>
+    </nav>
+
+
+    <!-- Barcode Toggle Icon Button -->
+    <button id="btnToggleBarcode" class="fixed bottom-32 left-6 bg-gradient-to-br from-[#43a047] to-[#2e7d32] text-white rounded-full p-3 shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 z-50 group" title="Bật/Tắt Barcode">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M4 4h4v16H4V4m2 2v12h2V6H6m4-2h2v16h-2V4m3 0h4v16h-4V4m2 2v12h2V6h-2m-11 12h4v2H4v-2m6 0h2v2h-2v-2m4 0h4v2h-4v-2z"/>
+        </svg>
+        <!-- Tooltip -->
+        <div class="absolute bottom-full left-0 mb-2 bg-gray-800 text-white text-xs py-1 px-2 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            Bật/Tắt Barcode
+        </div>
+    </button>
+
+
+    <!-- Camera Modal -->
+    <div id="cameraDiv" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center hidden z-50 p-4">
+      <div class="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-2xl w-full">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-6 py-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold">
+              <i class="fas fa-camera mr-2"></i>Chụp Ảnh Barcode
+            </h2>
+            <p class="text-sm text-green-100 mt-1">Hướng camera vào mã vạch để quét</p>
+          </div>
+          <button id="btnClose" class="text-white hover:text-gray-200 transition text-2xl">
+            <i class="fas fa-times-circle"></i>
+          </button>
+        </div>
+
+        <!-- Video Container -->
+        <div class="relative bg-black p-4">
+          <video id="video" autoplay playsinline
+            class="rounded-2xl shadow-lg max-w-full max-h-[60vh] border-4 border-[#43a047] w-full object-cover"></video>
+          
+          <!-- Focus Indicator -->
+          <div class="absolute inset-0 pointer-events-none rounded-2xl border-2 border-dashed border-[#ffa500] opacity-30 m-4"></div>
+        </div>
+
+        <!-- Button Container -->
+        <div class="bg-gray-50 px-6 py-6 flex gap-4 justify-center">
+          <button id="btnCapture"
+            class="flex items-center gap-2 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled>
+            <i class="fas fa-camera"></i>
+            <span>Chụp Ảnh</span>
+          </button>
+          <button type="button" onclick="document.getElementById('btnClose').click()"
+            class="flex items-center gap-2 bg-gray-300 text-gray-800 font-bold py-3 px-8 rounded-full hover:bg-gray-400 transition-all duration-200">
+            <i class="fas fa-times"></i>
+            <span>Hủy</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <form id="form" method="POST" action="/scan_barcode">
+      <input type="hidden" name="image" id="imageInput">
+    </form>
+
+    <!-- Modal Chi Tiết Khay -->
+    <div id="trayDetailModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+      <div class="theme-card rounded-2xl max-w-2xl w-full max-h-96 overflow-auto">
+        <div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white rounded-t-2xl">
+          <div>
+            <h2 class="text-2xl font-bold theme-text-primary">Khay <span id="trayDetailName">--</span></h2>
+            <p class="text-sm text-gray-500 mt-1">Chi tiết hàng hóa</p>
+          </div>
+          <button onclick="closeTrayDetail()" class="text-gray-500 hover:text-gray-700 text-2xl">✕</button>
+        </div>
+        
+        <div class="p-6">
+          <div id="trayDetailContent" class="space-y-3 max-h-64 overflow-y-auto">
+            <div class="text-center text-gray-500">Đang tải...</div>
+          </div>
+          
+          <div class="mt-6 pt-6 border-t border-gray-200 flex justify-between items-center">
+            <div>
+              <span class="text-sm text-gray-600">Tổng số lượng:</span>
+              <span class="text-2xl font-bold theme-text-primary ml-2"><span id="trayDetailTotal">0</span></span>
+            </div>
+            <button onclick="closeTrayDetail()" class="theme-btn-primary px-4 py-2 rounded-lg">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cameraModal" class="camera-modal">
+      <div class="camera-grid">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold">Camera Medical — 4 view (OpenCV stream)</h3>
+          <button class="px-3 py-1 rounded-md bg-red-500 text-white" onclick="closeCameraGrid()">Đóng</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="camera-card relative">
+            <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Camera Zone 1</span>
+            <img id="cam-1" alt="cam 1">
+          </div>
+          <div class="camera-card relative">
+            <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Camera Zone 2</span>
+            <img id="cam-2" alt="cam 2">
+          </div>
+          <div class="camera-card relative">
+            <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Camera Zone 3</span>
+            <img id="cam-3" alt="cam 3">
+          </div>
+          <div class="camera-card relative">
+            <span class="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">Camera Zone 4</span>
+            <img id="cam-4" alt="cam 4">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function updateVNClock() {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const vnTime = new Date(utc + (7 * 60 * 60 * 1000));
+      let hours = vnTime.getHours();
+      let minutes = vnTime.getMinutes();
+      hours = hours < 10 ? '0' + hours : hours;
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+      document.getElementById('vn-clock').textContent = `${hours}:${minutes}`;
+    }
+    updateVNClock();
+    setInterval(updateVNClock, 1000);
+
+    // ============ DASHBOARD STATS ============
+    async function loadDashboardStats() {
+      try {
+        const res = await fetch('/api/dashboard/stats');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        
+        if (data.success) {
+          document.getElementById('statTotalMedicines').textContent = data.total_medicines || 0;
+          document.getElementById('statTodayTransactions').textContent = data.today_transactions || 0;
+          document.getElementById('statOutOfStock').textContent = data.out_of_stock || 0;
+          console.log('✅ API Dashboard Stats: OK', data);
+        } else {
+          throw new Error(data.error || 'API returned error');
+        }
+      } catch (e) {
+        console.error('❌ Lỗi tải dashboard stats:', e);
+        // Hiển thị dữ liệu mặc định
+        document.getElementById('statTotalMedicines').textContent = '0';
+        document.getElementById('statTodayTransactions').textContent = '0';
+        document.getElementById('statOutOfStock').textContent = '0';
+      }
+    }
+    
+    // Load stats khi trang vừa load
+    loadDashboardStats();
+    // Refresh mỗi 30 giây
+    setInterval(loadDashboardStats, 30000);
+
+    // ============ WEATHER API (OpenWeather) ============
+    async function loadWeatherData() {
+      try {
+        // Sử dụng API công khai từ Open-Meteo (không cần API key)
+        // Tọa độ Đà Nẵng: 16.0544, 108.2022
+        const lat = 16.0544, lon = 108.2022;
+        
+        const params = new URLSearchParams({
+          latitude: lat,
+          longitude: lon,
+          current: 'temperature_2m,weather_code',
+          daily: 'weather_code,temperature_2m_max,temperature_2m_min',
+          timezone: 'Asia/Ho_Chi_Minh'
+        });
+        
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?${params.toString()}`,
+          { method: 'GET', mode: 'cors' }
+        );
+        
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        
+        if (data.current && data.daily) {
+          const current = data.current;
+          const daily = data.daily;
+          
+          // Cập nhật thời tiết hiện tại
+          document.getElementById('currentWeatherTemp').textContent = Math.round(current.temperature_2m) + '°C';
+          document.getElementById('weatherLocation').textContent = 'Đà Nẵng - Thông tin thời gian thực';
+          
+          // Bản đồ weather code sang emoji
+          const weatherEmoji = {
+            0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+            45: '🌫️', 48: '🌫️',
+            51: '🌧️', 53: '🌧️', 55: '🌧️',
+            61: '🌧️', 63: '⛈️', 65: '⛈️',
+            71: '❄️', 73: '❄️', 75: '❄️', 77: '❄️',
+            80: '🌧️', 82: '⛈️',
+            85: '❄️', 86: '❄️',
+            95: '⛈️', 96: '⛈️', 99: '⛈️'
+          };
+          
+          const weatherDesc = {
+            0: 'Nắng',
+            1: 'Hầu như nắng',
+            2: 'Có mây',
+            3: 'Nhiều mây',
+            45: 'Sương mù',
+            48: 'Sương mù',
+            51: 'Mưa nhỏ',
+            53: 'Mưa vừa',
+            55: 'Mưa lớn',
+            61: 'Mưa',
+            63: 'Mưa nặng',
+            65: 'Mưa rất nặng',
+            71: 'Tuyết nhẹ',
+            73: 'Tuyết',
+            75: 'Tuyết dày',
+            77: 'Hạt tuyết',
+            80: 'Mưa rải rác',
+            82: 'Mưa rối rac nặng',
+            85: 'Tuyết rải rác',
+            86: 'Tuyết rải rác nặng',
+            95: 'Giông bão',
+            96: 'Giông bão có mưa đá',
+            99: 'Giông bão rất nặng'
+          };
+          
+          // Hiển thị 3 ngày
+          let weatherHtml = '';
+          const labels = ['Hôm Nay', 'Ngày Mai', 'Hôm Kia'];
+          const colors = [
+            { bg: 'from-red-50 to-orange-50', border: 'border-[#e53935]', text: 'text-[#e53935]' },
+            { bg: 'from-green-50 to-emerald-50', border: 'border-[#43a047]', text: 'text-[#43a047]' },
+            { bg: 'from-blue-50 to-cyan-50', border: 'border-[#1e88e5]', text: 'text-[#1e88e5]' }
+          ];
+          
+          for (let i = 0; i < 3; i++) {
+            const dayTemp = daily.temperature_2m_max[i];
+            const nightTemp = daily.temperature_2m_min[i];
+            const code = daily.weather_code[i];
+            const emoji = weatherEmoji[code] || '❓';
+            const desc = weatherDesc[code] || 'Không xác định';
+            const color = colors[i];
+            
+            weatherHtml += `
+              <div class="flex items-center justify-between p-3 bg-gradient-to-r ${color.bg} rounded-xl border-l-4 ${color.border}">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">${emoji}</span>
+                  <div>
+                    <p class="font-semibold text-gray-700">${labels[i]}</p>
+                    <p class="text-sm text-gray-500">${desc}</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <p class="font-bold ${color.text}">${Math.round(nightTemp)}°C - ${Math.round(dayTemp)}°C</p>
+                </div>
+              </div>
+            `;
+          }
+          
+          document.getElementById('weatherContainer').innerHTML = weatherHtml;
+          console.log('✅ Weather API: OK');
+        } else {
+          throw new Error('Dữ liệu API không hợp lệ');
+        }
+      } catch (e) {
+        console.error('❌ Lỗi tải thời tiết:', e);
+        // Hiển thị dữ liệu mặc định nếu API fail
+        showDefaultWeather();
+      }
+    }
+    
+    function showDefaultWeather() {
+      document.getElementById('currentWeatherTemp').textContent = '24°C';
+      document.getElementById('weatherLocation').textContent = 'Đà Nẵng - Dữ liệu mẫu';
+      
+      const weatherHtml = `
+        <div class="flex items-center justify-between p-3 bg-gradient-to-r from-red-50 to-orange-50 rounded-xl border-l-4 border-[#e53935]">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">☀️</span>
+            <div>
+              <p class="font-semibold text-gray-700">Hôm Nay</p>
+              <p class="text-sm text-gray-500">Có mây</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-[#e53935]">18°C - 26°C</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border-l-4 border-[#43a047]">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🌤️</span>
+            <div>
+              <p class="font-semibold text-gray-700">Ngày Mai</p>
+              <p class="text-sm text-gray-500">Nắng</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-[#43a047]">19°C - 27°C</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl border-l-4 border-[#1e88e5]">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">⛅</span>
+            <div>
+              <p class="font-semibold text-gray-700">Hôm Kia</p>
+              <p class="text-sm text-gray-500">Có mây</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-bold text-[#1e88e5]">17°C - 25°C</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('weatherContainer').innerHTML = weatherHtml;
+    }
+    
+    // Load weather khi trang vừa load
+    loadWeatherData();
+    // Refresh mỗi 30 phút
+    setInterval(loadWeatherData, 30 * 60 * 1000);
+
+    function openCameraGrid() {
+      document.getElementById('cameraModal').classList.add('open');
+      document.getElementById('cam-1').src = '/video_feed/1';
+      document.getElementById('cam-2').src = '/video_feed/2';
+      document.getElementById('cam-3').src = '/video_feed/3';
+      document.getElementById('cam-4').src = '/video_feed/4';
+    }
+
+    function closeCameraGrid() {
+      document.getElementById('cameraModal').classList.remove('open');
+    }
+
+
+
+    const btnNhapThuoc = document.getElementById("btnNhapThuoc");
+    const btnbanthuoc = document.getElementById("btnBanthuoc");
+    const btnthongtinthuoc = document.getElementById("Btnthongtinthuoc");
+    const btntd = document.getElementById("tdBtn");
+    const cameraDiv = document.getElementById("cameraDiv");
+    const video = document.getElementById("video");
+    const btnCapture = document.getElementById("btnCapture");
+    const btnClose = document.getElementById("btnClose");
+    const form = document.getElementById("form");
+    const imageInput = document.getElementById("imageInput");
+
+    let stream = null;
+
+    async function startCamera() {
+      btnCapture.disabled = true;
+      btnCapture.classList.add("opacity-50", "cursor-not-allowed");
+      const constraints = {
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      };
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          video.play();
+          btnCapture.disabled = false;
+          btnCapture.classList.remove("opacity-50", "cursor-not-allowed");
+        };
+      } catch (err) {
+        console.error("Lỗi khi mở camera:", err); // in ra console
+        alert("Không thể mở camera: " + err.message); 
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      cameraDiv.classList.add("hidden");
+    }
+
+    btnNhapThuoc.addEventListener("click", () => {
+      cameraDiv.classList.remove("hidden");
+      console.log("Nút thêm thuốc đã được nhấn!");
+      startCamera();
+    });
+
+    btnbanthuoc.addEventListener("click", () => {
+      window.location.href = "/banthuoc";
+    });
+    btnthongtinthuoc.addEventListener("click", () => {
+      window.location.href = "/thongtinthuoc";
+    });
+
+    btnCapture.addEventListener("click", () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.filter = "contrast(150%) brightness(110%)";
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) { console.error("Blob is null"); return; }
+        const formData = new FormData();
+        formData.append("image", blob, "capture.jpg");
+        fetch("/scan_barcode", { method: "POST", body: formData })
+          .then(res => {
+            if (res.redirected) {
+              window.location.href = res.url;
+            }
+          });
+      }, "image/jpeg", 1.0);
+      stopCamera();
+    });
+
+    btnClose.addEventListener("click", stopCamera);
+
+    btntd.addEventListener("click", () => {
+      window.location.href = "/td_page";
+    });
+
+    // ============ TRAY DETAIL MODAL ============
+    async function openTrayDetail(elemId, trayId) {
+      const modal = document.getElementById('trayDetailModal');
+      const modalName = document.getElementById('trayDetailName');
+      const modalContent = document.getElementById('trayDetailContent');
+      const modalTotal = document.getElementById('trayDetailTotal');
+      
+      // Map tray ID (e.g., "A1") to DB tray_id
+      const colMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5, 'G': 6 };
+      const col = trayId.charCodeAt(0) - 65;
+      const row = parseInt(trayId.slice(1));
+      const trayDbId = (col * 4 + row);
+      
+      modalName.textContent = trayId;
+      modalContent.innerHTML = '<div class="text-center text-gray-500">Đang tải...</div>';
+      
+      try {
+        const res = await fetch(`/api/trays/detail/${trayDbId}`);
+        const data = await res.json();
+        
+        if (!data.success) {
+          modalContent.innerHTML = `<div class="text-center text-red-600">Lỗi: ${data.message || data.error}</div>`;
+          return;
+        }
+        
+        // Hiển thị danh sách thuốc
+        if (data.items && data.items.length > 0) {
+          const html = data.items.map((item, idx) => `
+            <div class="flex justify-between items-center p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition">
+              <div class="flex-1">
+                <div class="font-semibold text-gray-800">${idx + 1}. ${item.name}</div>
+              </div>
+              <div class="text-right">
+                <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-bold">
+                  ${item.qty}
+                </span>
+              </div>
+            </div>
+          `).join('');
+          modalContent.innerHTML = html;
+        } else {
+          modalContent.innerHTML = '<div class="text-center text-gray-500 py-8">Chưa có thuốc trong khay này</div>';
+        }
+        
+        // Cập nhật tổng số
+        modalTotal.textContent = data.total || 0;
+        
+        // Hiển thị modal
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } catch (err) {
+        console.error('Lỗi mở chi tiết khay:', err);
+        modalContent.innerHTML = `<div class="text-center text-red-600">Lỗi: ${err.message}</div>`;
+      }
+    }
+
+    function closeTrayDetail() {
+      const modal = document.getElementById('trayDetailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Đóng modal khi click outside
+    document.getElementById('trayDetailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'trayDetailModal') {
+        closeTrayDetail();
+      }
+    });    const tooltipEl = document.getElementById('tray-tooltip');
+    const trayDetailsCache = new Map();
+    const HOVER_DELAY = 80;
+
+    // --- API fetchers ---
+    async function fetchTrayDetail(trayId) {
+      try {
+        if (trayDetailsCache.has(trayId)) return trayDetailsCache.get(trayId);
+        
+        const res = await fetch(`/api/trays/detail/${trayId}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const data = await res.json();
+        
+        // Validate response
+        if (!data.success) {
+          console.warn('Tray detail error:', data.error);
+          return { success: false, error: data.error || 'Không có dữ liệu' };
+        }
+        
+        // Validate items array
+        if (!Array.isArray(data.items)) {
+          data.items = [];
+        }
+        
+        // Calculate total safely
+        data.total = data.items.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+        
+        trayDetailsCache.set(trayId, data);
+        return data;
+      } catch (err) {
+        console.error('fetchTrayDetail error:', err);
+        return { success: false, error: err.message };
+      }
+    }
+
+    async function fetchTraySummary() {
+      try {
+        // Backend trả {"success": true, "trays": {"1": x, "3": y}}
+        const res = await fetch('/api/trays/summary', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const data = await res.json();
+        
+        // Validate response
+        if (!data.success) {
+          console.warn('Summary error:', data.error);
+          return { success: false, trays: {} };
+        }
+        
+        // Validate trays object
+        if (!data.trays || typeof data.trays !== 'object') {
+          data.trays = {};
+        }
+        
+        return data;
+      } catch (err) {
+        console.error('fetchTraySummary error:', err);
+        return { success: false, trays: {} };
+      }
+    }
+
+    // --- Tooltip renderer ---
+    function buildTooltipHtml(data) {
+      if (!data) return '<div class="text-red-600">Lỗi: không có dữ liệu</div>';
+      if (!data.success) return `<div class="text-red-600">Lỗi: ${(data.error || 'Không xác định').substring(0, 50)}</div>`;
+      
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (items.length === 0) return '<div class="text-gray-600">Chưa có thuốc trong khay</div>';
+
+      const lines = items.map(it => {
+        if (!it) return '';
+        const name = (it.name || 'N/A').toString().substring(0, 30);
+        const qty = Number(it.qty) || 0;
+        return `
+          <div class="flex justify-between gap-2">
+            <span class="truncate">${name}</span>
+            <span class="font-semibold">${qty}</span>
+          </div>
+        `;
+      }).filter(Boolean).join('');
+
+      const total = data.total || 0;
+      
+      return `
+        <div class="mb-1 text-[10px] uppercase tracking-wider text-gray-500">Thuốc trong khay</div>
+        <div class="space-y-1 max-h-48 overflow-auto pr-1">${lines || '<p class="text-gray-400 text-xs">Không có dữ liệu</p>'}</div>
+        <div class="mt-2 pt-2 border-t border-gray-200 flex justify-between text-[11px]">
+          <span class="text-gray-600">Tổng</span>
+          <span class="font-semibold">${total}</span>
+        </div>
+      `;
+    }
+
+    function showTooltipNear(el, html) {
+      tooltipEl.innerHTML = html;
+      tooltipEl.classList.remove('hidden');
+
+      // đặt tooltip lệch phải (nếu tràn sẽ tự canh)
+      const rect = el.getBoundingClientRect();
+      const gap = 8;
+
+      // tạm hiện để đo kích thước
+      tooltipEl.style.top = '0px';
+      tooltipEl.style.left = '-9999px';
+
+      // dùng requestAnimationFrame để chắc chắn DOM đã vẽ xong
+      requestAnimationFrame(() => {
+        const top = Math.max(8, rect.top - tooltipEl.offsetHeight - gap);
+        const left = Math.min(
+          window.innerWidth - tooltipEl.offsetWidth - 8,
+          rect.left + rect.width + gap
+        );
+        tooltipEl.style.top = `${top}px`;
+        tooltipEl.style.left = `${left}px`;
+      });
+    }
+
+    function hideTooltip() {
+      tooltipEl.classList.add('hidden');
+    }
+
+    // Gắn listener cho tooltip (chỉ một lần, tránh trùng)
+    tooltipEl.addEventListener('mouseenter', () => clearTimeout(tooltipEl._hideTimer));
+    tooltipEl.addEventListener('mouseleave', () => hideTooltip());
+
+    // --- Hover handlers cho từng ô ---
+    function attachTrayHover(elemId, trayId) {
+      const el = document.getElementById(elemId);
+      if (!el) return;
+
+      el.addEventListener('mouseenter', async () => {
+        clearTimeout(tooltipEl._hideTimer);
+        try {
+          const data = await fetchTrayDetail(trayId);
+          showTooltipNear(el, buildTooltipHtml(data));
+        } catch (e) {
+          console.error(e);
+          showTooltipNear(el, '<div class="text-red-600">Lỗi tải dữ liệu</div>');
+        }
+      });
+
+      el.addEventListener('mouseleave', () => {
+        tooltipEl._hideTimer = setTimeout(hideTooltip, HOVER_DELAY);
+      });
+
+      // Tuỳ chọn: hỗ trợ chạm trên mobile để xem tooltip
+      el.addEventListener('touchstart', async (ev) => {
+        ev.preventDefault();
+        try {
+          const data = await fetchTrayDetail(trayId);
+          showTooltipNear(el, buildTooltipHtml(data));
+        } catch (e) {
+          console.error(e);
+          showTooltipNear(el, '<div class="text-red-600">Lỗi tải dữ liệu</div>');
+        }
+      }, { passive: false });
+    }
+
+    // --- Màu ô theo tồn kho ---
+    function applyTrayColor(elemId, qty) {
+      console.log("applyTrayColor called with:", elemId, qty); 
+      const el = document.getElementById(elemId);
+      if (!el) return;
+
+      // Xóa tất cả class màu cũ
+      el.classList.remove('qty-high', 'qty-normal', 'qty-low', 'qty-empty', 'qty-unused');
+      
+      // Cập nhật data-qty attribute để hiển thị số
+      if (qty !== null && qty !== undefined) {
+        el.setAttribute('data-qty', qty);
+      }
+
+      // Áp dụng màu dựa theo số lượng
+      if (qty === null || qty === undefined) {
+        el.classList.add('qty-unused'); // Chưa setup
+      } else if (qty < 5) {
+        el.classList.add('qty-empty'); // 🔴 Nguy hiểm (< 5)
+      } else if (qty < 15) {
+        el.classList.add('qty-low'); // 🟠 Ít (5-14)
+      } else if (qty < 40) {
+        el.classList.add('qty-normal'); // 🟡 Bình thường (15-39)
+      } else {
+        el.classList.add('qty-high'); // 🟢 Dồi dào (>= 40)
+      }
+
+
+    }
+
+    async function refreshTrayColors() {
+      try {
+        const data = await fetchTraySummary();
+        if (!data?.success) throw new Error('Không có dữ liệu');
+        
+        const trays = data.trays || {};
+        console.log("Trays data:", trays); 
+        
+        // Update tất cả các ô khay
+        document.querySelectorAll('.tray-cell').forEach(el => {
+          const trayId = el.id.replace('tray-', ''); // "A1" from "tray-A1"
+          
+          // Map tên khay sang ID trong DB
+          const colMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5, 'G': 6 };
+          const col = trayId.charCodeAt(0) - 65; // A=0, B=1, etc.
+          const row = parseInt(trayId.slice(1)); // 1-4
+          const trayDbId = (col * 4 + row); // Tính ID: 1, 2, 3, 4, 5, ... 28
+          
+          const qty = Number(trays[String(trayDbId)] ?? null);
+          applyTrayColor(el.id, qty);
+        });
+      } catch (e) {
+        console.error('Lỗi cập nhật màu khay:', e);
+        // Fallback: đặt tất cả thành unused
+        document.querySelectorAll('.tray-cell').forEach(el => {
+          applyTrayColor(el.id, null);
+        });
+      }
+    }
+
+    // --- Khởi tạo: gắn hover cho tất cả ô ---
+    document.querySelectorAll('.tray-cell').forEach(el => {
+      const trayId = el.id.replace('tray-', '');
+      attachTrayHover(el.id, trayId);
+      
+      // Gắn click handler để mở chi tiết
+      el.addEventListener('click', () => openTrayDetail(el.id, trayId));
+    });
+    
+    refreshTrayColors();
+    setInterval(refreshTrayColors, 10000);
+
+
+    const btnToggleBarcode = document.getElementById("btnToggleBarcode");
+    btnToggleBarcode.addEventListener("click", () => {
+        // Gọi API để bật/tắt barcode
+        fetch("/toggle_decode/0", { method: "POST" })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.paused) {
+                        btnToggleBarcode.textContent = "Bật Barcode";
+                    } else {
+                        btnToggleBarcode.textContent = "Tắt Barcode";
+                    }
+                } else {
+                    alert("Lỗi: " + data.error);
+                }
+            });
+    });
+
+
+
+
+  </script>
+  <!-- Embedded ChatBox (RIO AI Assistant) -->
+  <style>
+    /* === RIO AI CHATBOX STYLES === */
+    .chat-button {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(67, 160, 71, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .chat-button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 30px rgba(67, 160, 71, 0.6);
+    }
+
+    .chat-button.active {
+      background: linear-gradient(135deg, #e53935 0%, #c62828 100%);
+      box-shadow: 0 4px 20px rgba(229, 57, 53, 0.4);
+    }
+
+    .chat-container {
+      position: fixed;
+      bottom: 100px;
+      right: 30px;
+      width: 420px;
+      height: 600px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 999;
+      animation: slideUp 0.3s ease;
+    }
+
+    .chat-container.show {
+      display: flex;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+    }
+
+    .chat-header .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .chat-header .info {
+      flex: 1;
+    }
+
+    .chat-header .info h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .chat-header .info p {
+      margin: 0;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #4caf50;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .connection-status {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .connection-status.connected {
+      background: rgba(76, 175, 80, 0.2);
+      color: #2e7d32;
+    }
+
+    .connection-status.disconnected {
+      background: rgba(229, 57, 53, 0.2);
+      color: #c62828;
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: linear-gradient(to bottom, #f9fafb 0%, #f3f4f6 100%);
+    }
+
+    .message {
+      margin-bottom: 15px;
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .message-content {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .message.ai .message-content {
+      background: white;
+      color: #333;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      border-left: 4px solid #43a047;
+    }
+
+    .message.user .message-content {
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-time {
+      font-size: 11px;
+      opacity: 0.6;
+      margin-top: 5px;
+      padding: 0 8px;
+    }
+
+    .typing-indicator {
+      display: none;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      width: 70px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      border-left: 4px solid #43a047;
+    }
+
+    .typing-indicator.show {
+      display: inline-block;
+    }
+
+    .typing-indicator span {
+      height: 8px;
+      width: 8px;
+      background: #43a047;
+      border-radius: 50%;
+      display: inline-block;
+      margin: 0 2px;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: 0.7;
+      }
+      30% {
+        transform: translateY(-8px);
+        opacity: 1;
+      }
+    }
+
+    .input-area {
+      padding: 15px 20px;
+      background: white;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input-area input {
+      flex: 1;
+      border: 2px solid #e5e7eb;
+      border-radius: 20px;
+      padding: 12px 16px;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.3s;
+      background: #f9fafb;
+    }
+
+    .input-area input:focus {
+      border-color: #43a047;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(67, 160, 71, 0.1);
+    }
+
+    .send-button {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 18px;
+      box-shadow: 0 2px 8px rgba(67, 160, 71, 0.3);
+    }
+
+    .send-button:hover:not(:disabled) {
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(67, 160, 71, 0.4);
+    }
+
+    .send-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .download-button {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .download-button:hover {
+      box-shadow: 0 4px 12px rgba(67, 160, 71, 0.3);
+    }
+
+    .messages-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .messages-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .messages-area::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .messages-area::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @media (max-width: 480px) {
+      .chat-container {
+        width: calc(100vw - 20px);
+        height: calc(100vh - 100px);
+        right: 10px;
+        bottom: 80px;
+      }
+      .chat-button {
+        right: 15px;
+        bottom: 15px;
+      }
+    }
+  </style>
+
+  <button class="chat-button" id="chatButton"><i class="fas fa-comments"></i></button>
+
+  <div class="chat-container" id="chatContainer">
+    <div class="chat-header">
+      <div class="avatar">
+        <i class="fas fa-robot" style="color: #43a047;"></i>
+      </div>
+      <div class="info">
+        <h3>RIO AI Assistant</h3>
+        <p><span class="status-dot"></span>Trợ lý dược sĩ</p>
+      </div>
+      <div class="connection-status disconnected" id="connectionStatus">
+        Checking...
+      </div>
+    </div>
+
+    <div class="messages-area" id="messagesArea">
+      <div class="message ai">
+        <div class="message-content">
+          <i class="fas fa-heart" style="color: #43a047;"></i> Xin chào! Tôi là RIO AI, trợ lý dược sĩ của bạn. Tôi có thể giúp gì cho bạn hôm nay?
+          <div class="message-time">Bây giờ</div>
+        </div>
+      </div>
+      <div class="typing-indicator" id="typingIndicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input 
+        type="text" 
+        id="messageInput" 
+        placeholder="Nhập câu hỏi của bạn..."
+        autocomplete="off"
+      >
+      <button class="send-button" id="sendButton">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Configuration
+    const CONFIG = {
+      API_URL: `${window.location.origin}/api`,
+      DOWNLOAD_URL: ''
+    };
+    
+    // DOM Elements
+    const chatButton = document.getElementById('chatButton');
+    const chatContainer = document.getElementById('chatContainer');
+    const messagesArea = document.getElementById('messagesArea');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const connectionStatus = document.getElementById('connectionStatus');
+
+    // Load configuration from backend
+    async function loadConfig() {
+      try {
+        console.log('🔍 Đang kiểm tra kết nối...');
+        const response = await fetch(`${CONFIG.API_URL}/config`);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const data = await response.json();
+        CONFIG.DOWNLOAD_URL = data.download_url;
+        updateConnectionStatus(true);
+        console.log('✅ Đã kết nối đến server:', data);
+      } catch (error) {
+        console.error('❌ Không thể kết nối:', error);
+        updateConnectionStatus(false);
+        addMessage('⚠️ Không thể kết nối đến server. Vui lòng kiểm tra:\n1. Server Python đang chạy?\n2. Địa chỉ đúng: ' + CONFIG.API_URL, 'ai');
+      }
+    }
+
+    // Toggle chat window
+    chatButton.addEventListener('click', () => {
+      chatContainer.classList.toggle('show');
+      chatButton.classList.toggle('active');
+      if (chatContainer.classList.contains('show')) {
+        messageInput.focus();
+      }
+    });
+
+    // Send message function
+    async function sendMessage() {
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      console.log('📤 Gửi tin nhắn:', message);
+      addMessage(message, 'user');
+      messageInput.value = '';
+      sendButton.disabled = true;
+
+      typingIndicator.classList.add('show');
+      scrollToBottom();
+
+      try {
+        console.log('🔗 Đang gọi API:', `${CONFIG.API_URL}/send_message`);
+        
+        const response = await fetch(`${CONFIG.API_URL}/send_message`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ message: message })
+        });
+
+        console.log('📥 Response status:', response.status);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('📨 Data nhận được:', data);
+        
+        typingIndicator.classList.remove('show');
+
+        if (data.success) {
+          if (data.download_file) {
+            addMessage(data.response, 'ai', data.download_file);
+          } else {
+            addMessage(data.response, 'ai');
+          }
+          updateConnectionStatus(true);
+        } else {
+          addMessage('❌ Lỗi: ' + data.error, 'ai');
+        }
+
+      } catch (error) {
+        console.error('💥 Error:', error);
+        typingIndicator.classList.remove('show');
+        addMessage(`❌ Lỗi kết nối: ${error.message}\n\nVui lòng kiểm tra:\n1. Server Python đang chạy?\n2. Port 5000 có bị chặn không?`, 'ai');
+        updateConnectionStatus(false);
+      }
+
+      sendButton.disabled = false;
+    }
+
+    // Add message to chat
+    function addMessage(text, sender, downloadFile = null) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      
+      const textNode = document.createTextNode(text);
+      contentDiv.appendChild(textNode);
+      
+      if (downloadFile) {
+        const downloadBtn = document.createElement('a');
+        downloadBtn.href = `${CONFIG.DOWNLOAD_URL}/${downloadFile}`;
+        downloadBtn.className = 'download-button';
+        downloadBtn.innerHTML = `<i class="fas fa-download mr-1"></i>Tải ${downloadFile}`;
+        downloadBtn.download = downloadFile;
+        downloadBtn.target = '_blank';
+        contentDiv.appendChild(document.createElement('br'));
+        contentDiv.appendChild(downloadBtn);
+      }
+      
+      const timeDiv = document.createElement('div');
+      timeDiv.className = 'message-time';
+      timeDiv.textContent = new Date().toLocaleTimeString('vi-VN', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+      contentDiv.appendChild(timeDiv);
+      
+      messageDiv.appendChild(contentDiv);
+      messagesArea.insertBefore(messageDiv, typingIndicator);
+      scrollToBottom();
+    }
+
+    // Scroll to bottom
+    function scrollToBottom() {
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    // Update connection status
+    function updateConnectionStatus(isConnected) {
+      if (isConnected) {
+        connectionStatus.textContent = '🟢 Online';
+        connectionStatus.className = 'connection-status connected';
+      } else {
+        connectionStatus.textContent = '🔴 Offline';
+        connectionStatus.className = 'connection-status disconnected';
+      }
+    }
+
+    // Event listeners
+    sendButton.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+
+    // Initialize
+    console.log('🚀 Khởi động RIO AI Chatbox...');
+    loadConfig();
+
+    // Auto open chat on load
+    setTimeout(() => {
+      chatButton.click();
+    }, 500);
+
+    // Test connection every 30 seconds
+    setInterval(() => {
+      if (connectionStatus.textContent.includes('Offline')) {
+        console.log('🔄 Thử kết nối lại...');
+        loadConfig();
+      }
+    }, 30000);
+
+    // ========== TRAY MODAL FUNCTIONS ==========
+    function populateTrayModal() {
+      const modalGrid = document.getElementById('tray-grid-modal');
+      if (!modalGrid) return;
+      
+      // Generate HTML cho TẤT CẢ khay lẻ (1, 3, 5, 7, ... 399 = 200 khay lẻ)
+      // Nhưng chỉ hiển thị những khay có dữ liệu
+      modalGrid.innerHTML = '';
+      modalGrid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(100px, 1fr))';
+      
+      // Tạo tất cả ID khay lẻ từ 1 đến 400 (bước 2)
+      const allOddTrays = [];
+      for (let i = 1; i <= 400; i += 2) {
+        allOddTrays.push(i);
+      }
+      
+      // Tạo cells cho tất cả khay lẻ
+      allOddTrays.forEach(trayId => {
+        const cell = document.createElement('div');
+        cell.className = 'tray-cell tray-modal-cell';
+        cell.id = `tray-id${trayId}-modal`;
+        cell.setAttribute('data-tray-id', trayId);
+        cell.setAttribute('data-qty', '0');
+        
+        // Hiển thị tray ID thay vì tên grid (A1, A3...)
+        cell.innerHTML = `
+          <span style="font-size: 10px; opacity: 0.7; display: block; min-height: 14px;"></span>
+          <span style="font-size: 18px; font-weight: bold;">0</span>
+        `;
+        
+        // Add click handler
+        cell.addEventListener('click', () => openTrayDetailById(trayId));
+        
+        // Add hover - hiển thị popup chi tiết thuốc
+        cell.addEventListener('mouseenter', () => showModalPopup(cell, trayId));
+        cell.addEventListener('mouseleave', hideModalPopup);
+        
+        modalGrid.appendChild(cell);
+      });
+      
+      // Sync dữ liệu từ API
+      syncTrayModalData();
+    }
+
+    function syncTrayModalData() {
+      // Fetch dữ liệu từ API và cập nhật modal
+      fetch('/api/trays/summary')
+        .then(r => r.json())
+        .then(data => {
+          if (!data.trays) return;
+          
+          Object.entries(data.trays).forEach(([trayId, qty]) => {
+            const cell = document.getElementById(`tray-id${trayId}-modal`);
+            if (cell) {
+              cell.setAttribute('data-qty', qty);
+              const label = cell.querySelector('span:first-child');
+              const value = cell.querySelector('span:last-child');
+              
+              if (label && value) {
+                label.textContent = `Khay ${trayId}`;
+                value.textContent = qty;
+              }
+              
+              // Áp dụng màu sắc
+              cell.classList.remove('qty-high', 'qty-normal', 'qty-low', 'qty-empty', 'qty-unused');
+              if (qty === 0 || qty === null) {
+                cell.classList.add('qty-unused');
+              } else if (qty < 5) {
+                cell.classList.add('qty-empty');
+              } else if (qty < 15) {
+                cell.classList.add('qty-low');
+              } else if (qty < 40) {
+                cell.classList.add('qty-normal');
+              } else {
+                cell.classList.add('qty-high');
+              }
+            }
+          });
+        })
+        .catch(e => console.error('Lỗi load tray data:', e));
+    }
+
+    // Tạo popup hiển thị chi tiết thuốc
+
+    function hideModalPopup() {
+      const popup = document.getElementById('modal-tray-popup');
+      if (popup) popup.style.display = 'none';
+    }
+
+    function openTrayDetailById(trayId) {
+      const colNum = Math.floor((trayId - 1) / 4);
+      const rowNum = ((trayId - 1) % 4) + 1;
+      const colChar = String.fromCharCode(65 + colNum);
+      const trayName = colChar + rowNum;
+      openTrayDetail(`tray-id${trayId}-modal`, trayName);
+    }
+
+    // Tooltip functions
+    function showTrayTooltip(event, trayName) {
+      const cell = event.target.closest('.tray-cell');
+      if (!cell) return;
+      
+      const qty = cell.getAttribute('data-qty') || '0';
+      const rect = cell.getBoundingClientRect();
+      
+      let tooltip = document.getElementById('trayTooltip');
+      if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'trayTooltip';
+        tooltip.style.position = 'fixed';
+        tooltip.style.backgroundColor = '#1f2937';
+        tooltip.style.color = 'white';
+        tooltip.style.padding = '8px 12px';
+        tooltip.style.borderRadius = '6px';
+        tooltip.style.fontSize = '12px';
+        tooltip.style.fontWeight = '600';
+        tooltip.style.zIndex = '1001';
+        tooltip.style.whiteSpace = 'nowrap';
+        tooltip.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+        tooltip.style.pointerEvents = 'none';
+        document.body.appendChild(tooltip);
+      }
+      
+      tooltip.textContent = `Khay ${trayName}: ${qty} loại`;
+      tooltip.style.display = 'block';
+      tooltip.style.top = (rect.top - 35) + 'px';
+      tooltip.style.left = (rect.left + rect.width/2 - 50) + 'px';
+    }
+
+    function hideTrayTooltip() {
+      const tooltip = document.getElementById('trayTooltip');
+      if (tooltip) {
+        tooltip.style.display = 'none';
+      }
+    }
+
+    function openTrayModal() {
+      populateTrayModal(); // Refresh data when opening
+      const modal = document.getElementById('trayModal');
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeTrayModal() {
+      const modal = document.getElementById('trayModal');
+      modal.classList.remove('open');
+      document.body.style.overflow = 'auto';
+    }
+
+    // Close modal when clicking outside
+    document.addEventListener('DOMContentLoaded', function() {
+      const modal = document.getElementById('trayModal');
+      if (modal) {
+        modal.addEventListener('click', function(e) {
+          if (e.target === modal) {
+            closeTrayModal();
+          }
+        });
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeTrayModal();
+      }
+    });
+  </script>
+
+  <!-- ========== TRAY EXPANSION MODAL ========== -->
+  <div id="trayModal" class="tray-modal">
+    <div class="tray-modal-content">
+      <div class="tray-modal-header">
+        <h2>
+          <i class="fas fa-th"></i> Hệ Thống Lưu Trữ Thuốc - Toàn Bộ
+        </h2>
+        <button class="tray-modal-close" onclick="closeTrayModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="tray-modal-grid" id="tray-grid-modal">
+        <!-- Tray cells will be duplicated here from main grid -->
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>
+ 

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch Sử Đơn Hàng - RIO TECH</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 text-gray-900 min-h-screen p-4 sm:p-6">
+
+  <div class="container max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <a href="/" class="inline-flex items-center gap-2 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
+          <i class="fas fa-arrow-left"></i>
+          <span>Trang chủ</span>
+        </a>
+        <div class="flex-1 text-center">
+          <h1 class="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-[#43a047] to-[#1e88e5] bg-clip-text text-transparent">
+            <i class="fas fa-receipt mr-2"></i>Lịch Sử Đơn Hàng
+          </h1>
+          <p class="text-gray-600 text-sm mt-1">RIO TECH - Danh sách tất cả đơn bán hàng</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">
+            <i class="fas fa-search text-[#43a047] mr-2"></i>Tìm kiếm theo tên khách
+          </label>
+          <input 
+            type="text" 
+            id="searchInput"
+            placeholder="Nhập tên khách hàng..."
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#43a047] transition-colors"
+          >
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">
+            <i class="fas fa-sort text-[#43a047] mr-2"></i>Sắp xếp
+          </label>
+          <select 
+            id="sortSelect"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-[#43a047] transition-colors bg-white"
+          >
+            <option value="recent">Gần nhất</option>
+            <option value="oldest">Cũ nhất</option>
+            <option value="highest">Tiền cao nhất</option>
+            <option value="lowest">Tiền thấp nhất</option>
+          </select>
+        </div>
+
+        <div class="flex items-end gap-2">
+          <div class="flex-1 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-3">
+            <p class="text-xs text-gray-600">Tổng đơn</p>
+            <p class="text-2xl font-bold text-blue-600" id="totalOrders">0</p>
+          </div>
+          <div class="flex-1 bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-3">
+            <p class="text-xs text-gray-600">Tổng tiền</p>
+            <p class="text-lg font-bold text-green-600" id="totalAmount">0đ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white">
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-hashtag mr-2"></i>Mã ĐH</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-user mr-2"></i>Khách Hàng</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-calendar mr-2"></i>Ngày Mua</th>
+              <th class="px-6 py-4 text-left font-bold uppercase text-sm"><i class="fas fa-hourglass-end mr-2"></i>Giờ</th>
+              <th class="px-6 py-4 text-center font-bold uppercase text-sm"><i class="fas fa-box mr-2"></i>Số Items</th>
+              <th class="px-6 py-4 text-right font-bold uppercase text-sm"><i class="fas fa-money-bill mr-2"></i>Tổng Tiền</th>
+              <th class="px-6 py-4 text-center font-bold uppercase text-sm"><i class="fas fa-eye mr-2"></i>Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody" class="divide-y divide-gray-200">
+            <tr>
+              <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                <i class="fas fa-spinner fa-spin text-2xl"></i> Đang tải...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Plain JS) -->
+  <div id="detailModal" style="display: none;" class="fixed inset-0 bg-black bg-opacity-50 z-50 p-4 flex items-center justify-center" onclick="if(event.target.id==='detailModal') closeDetailModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-screen overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white p-6 flex justify-between items-center sticky top-0">
+        <div>
+          <h2 class="text-2xl font-bold flex items-center gap-2">
+            <i class="fas fa-receipt"></i>Chi Tiết Đơn Hàng
+          </h2>
+          <p class="text-sm opacity-90 mt-1">Mã đơn: <span id="modalOrderId" class="font-bold">#0</span></p>
+        </div>
+        <button onclick="closeDetailModal()" class="text-2xl hover:opacity-75 transition">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-6 space-y-6">
+        <!-- Customer Info -->
+        <div class="bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl p-4 border-l-4 border-blue-500">
+          <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+            <i class="fas fa-user-circle text-blue-600"></i>Thông Tin Khách Hàng
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-gray-600 text-xs uppercase tracking-wide">Tên khách</p>
+              <p class="text-lg font-bold text-gray-900" id="modalCustomer">-</p>
+            </div>
+            <div>
+              <p class="text-gray-600 text-xs uppercase tracking-wide">Ngày sinh</p>
+              <p class="text-lg font-semibold text-gray-800" id="modalDob">-</p>
+            </div>
+            <div>
+              <p class="text-gray-600 text-xs uppercase tracking-wide">Quê quán</p>
+              <p class="text-lg font-semibold text-gray-800" id="modalHometown">-</p>
+            </div>
+            <div>
+              <p class="text-gray-600 text-xs uppercase tracking-wide">Mua lúc</p>
+              <p class="text-lg font-semibold text-gray-800" id="modalDate">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items Table -->
+        <div>
+          <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+            <i class="fas fa-pills text-green-600"></i>Danh Sách Thuốc
+            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-bold" id="modalItemCount">0 mặt hàng</span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-gray-100 border-b-2 border-gray-200">
+                  <th class="px-4 py-3 text-left font-bold text-gray-700">Tên Thuốc</th>
+                  <th class="px-4 py-3 text-center font-bold text-gray-700">Số Lượng</th>
+                  <th class="px-4 py-3 text-center font-bold text-gray-700">Đơn Vị</th>
+                  <th class="px-4 py-3 text-right font-bold text-gray-700">Thành Tiền</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200" id="modalItemsBody">
+                <tr>
+                  <td colspan="4" class="px-4 py-4 text-center text-gray-500">Đang tải...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="bg-gradient-to-r from-green-50 to-green-100 rounded-xl p-4 border-l-4 border-green-500">
+          <div class="flex justify-between items-center">
+            <span class="text-lg font-bold text-gray-800">Tổng Cộng:</span>
+            <span class="text-3xl font-bold text-green-600" id="modalTotal">0đ</span>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <div class="flex gap-3 pt-4">
+          <button onclick="closeDetailModal()" class="flex-1 bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-300 transition-all">
+            <i class="fas fa-times mr-2"></i>Đóng
+          </button>
+          <button onclick="printOrder()" class="flex-1 bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-6 py-3 rounded-lg font-bold hover:shadow-lg transition-all">
+            <i class="fas fa-print mr-2"></i>In Hóa Đơn
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allOrders = [];
+    let currentOrder = null;
+
+    // Format functions
+    function formatDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      return date.toLocaleDateString('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('vi-VN', {
+        style: 'currency',
+        currency: 'VND',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(value || 0);
+    }
+
+let originalOrders = []; // Đổi tên để lưu danh sách gốc từ API
+
+async function loadOrders() {
+  try {
+    const response = await fetch('/api/orders');
+    const data = await response.json();
+    if (data.success) {
+      originalOrders = data.orders || []; // Lưu vào bộ nhớ gốc
+      renderOrders(originalOrders);      // Truyền mảng vào để render
+      updateStats(originalOrders);
+    }
+  } catch (error) {
+   console.error('Error:', error);
+        document.getElementById('ordersTableBody').innerHTML = `
+          <tr>
+            <td colspan="7" class="px-6 py-12 text-center text-red-600">
+              <i class="fas fa-exclamation-circle mr-2"></i>Lỗi: ${error.message}
+            </td>
+          </tr>
+        `;
+  }
+}
+
+// 2. Tải dữ liệu từ API
+  async function loadOrders() {
+    try {
+      const response = await fetch('/api/orders');
+      if (!response.ok) throw new Error(`Lỗi kết nối: ${response.status}`);
+      
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error);
+
+      originalOrders = data.orders || []; 
+      renderOrders(originalOrders); // Mặc định hiển thị tất cả
+      updateStats(originalOrders);
+    } catch (error) {
+      console.error('Error:', error);
+      document.getElementById('ordersTableBody').innerHTML = `
+        <tr>
+          <td colspan="7" class="px-6 py-12 text-center text-red-600 font-bold">
+            <i class="fas fa-exclamation-triangle mr-2"></i> ${error.message}
+          </td>
+        </tr>
+      `;
+    }
+  }
+
+  // 3. Hiển thị bảng dữ liệu (Quan trọng: Đã thêm lại Template String)
+  function renderOrders(ordersToRender) {
+    const tbody = document.getElementById('ordersTableBody');
+    
+    if (ordersToRender.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+            <i class="fas fa-search-minus text-2xl mb-2 block opacity-50"></i>
+            Không tìm thấy đơn hàng nào phù hợp
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = ordersToRender.map(order => `
+      <tr class="hover:bg-gray-50 transition-colors border-b">
+        <td class="px-6 py-4 font-semibold text-[#43a047]">#${order.order_id}</td>
+        <td class="px-6 py-4">
+          <div class="font-semibold text-gray-900">${order.customer_name}</div>
+          <div class="text-xs text-gray-500 mt-1">
+            <i class="fas fa-box-open mr-1"></i>${order.item_count || 0} sản phẩm
+          </div>
+        </td>
+        <td class="px-6 py-4 text-gray-700">${formatDate(order.purchase_date)}</td>
+        <td class="px-6 py-4 text-gray-700">${order.purchase_time ? order.purchase_time.substring(0, 5) : '--:--'}</td>
+        <td class="px-6 py-4 text-center">
+          <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold">${order.item_count || 0}</span>
+        </td>
+        <td class="px-6 py-4 text-right font-bold text-green-600">${formatCurrency(order.total_amount)}</td>
+        <td class="px-6 py-4 text-center">
+          <button onclick="openDetailModal(${order.order_id})" class="bg-gradient-to-r from-[#43a047] to-[#2e7d32] text-white px-4 py-2 rounded-lg hover:shadow-lg transition-all text-sm font-semibold">
+            <i class="fas fa-eye mr-2"></i>Chi Tiết
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+function updateStats(orders) {
+  document.getElementById('totalOrders').textContent = orders.length;
+  const total = orders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+  document.getElementById('totalAmount').textContent = formatCurrency(total);
+}
+    // Open detail modal
+    async function openDetailModal(orderId) {
+      try {
+        const response = await fetch(`/api/orders/${orderId}/items`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        // Update modal
+        document.getElementById('modalOrderId').textContent = '#' + data.order_id;
+        document.getElementById('modalCustomer').textContent = data.customer_name || '-';
+        document.getElementById('modalDob').textContent = data.dob || 'Không xác định';
+        document.getElementById('modalHometown').textContent = data.hometown || 'Không xác định';
+        document.getElementById('modalDate').textContent = formatDate(data.purchase_date);
+        document.getElementById('modalItemCount').textContent = data.items.length + ' mặt hàng';
+        document.getElementById('modalTotal').textContent = formatCurrency(data.total_price);
+
+        // Render items
+        const itemsBody = document.getElementById('modalItemsBody');
+        itemsBody.innerHTML = data.items.map(item => `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="px-4 py-3 font-semibold text-gray-900">${item.medicine_name}</td>
+            <td class="px-4 py-3 text-center font-bold text-blue-600">${item.quantity}</td>
+            <td class="px-4 py-3 text-center text-gray-700">${item.unit}</td>
+            <td class="px-4 py-3 text-right font-bold text-green-600">${formatCurrency(item.total_price)}</td>
+          </tr>
+        `).join('');
+
+        // Show modal
+        document.getElementById('detailModal').style.display = 'flex';
+        currentOrder = data;
+      } catch (error) {
+        alert('❌ Lỗi: ' + error.message);
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').style.display = 'none';
+      currentOrder = null;
+    }
+
+    function printOrder() {
+      if (!currentOrder) return;
+      const printWindow = window.open('', '', 'width=800,height=600');
+      printWindow.document.write(`
+        <html><head><title>Hóa đơn #${currentOrder.order_id}</title>
+        <style>
+          body { font-family: Arial; margin: 20px; }
+          .header { text-align: center; margin-bottom: 30px; }
+          .info { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+          th { background: #43a047; color: white; padding: 10px; text-align: left; }
+          td { padding: 10px; border-bottom: 1px solid #ddd; }
+          .total { text-align: right; font-size: 18px; font-weight: bold; }
+        </style></head><body>
+        <div class="header">
+          <h1>HÓA ĐƠN BÁN HÀNG</h1>
+          <p>Mã đơn: #${currentOrder.order_id}</p>
+        </div>
+        <div class="info">
+          <div><strong>Khách:</strong> ${currentOrder.customer_name}</div>
+          <div><strong>Ngày:</strong> ${formatDate(currentOrder.purchase_date)}</div>
+          <div><strong>Quê:</strong> ${currentOrder.hometown || 'N/A'}</div>
+          <div><strong>NSinh:</strong> ${currentOrder.dob || 'N/A'}</div>
+        </div>
+        <table>
+          <tr><th>Tên Thuốc</th><th>SL</th><th>Đơn Vị</th><th style="text-align:right">Tiền</th></tr>
+          ${currentOrder.items.map(i => `
+            <tr>
+              <td>${i.medicine_name}</td>
+              <td>${i.quantity}</td>
+              <td>${i.unit}</td>
+              <td style="text-align:right">${formatCurrency(i.total_price)}</td>
+            </tr>
+          `).join('')}
+        </table>
+        <div class="total">Tổng: ${formatCurrency(currentOrder.total_price)}</div>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+
+    function applyFilters() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+
+      // LUÔN lọc từ danh sách GỐC (originalOrders)
+      let filtered = originalOrders.filter(o => 
+        o.customer_name.toLowerCase().includes(search)
+      );
+
+      // Sắp xếp trên danh sách đã lọc
+      if (sort === 'recent') {
+        filtered.sort((a, b) => b.order_id - a.order_id);
+      } else if (sort === 'oldest') {
+        filtered.sort((a, b) => a.order_id - b.order_id);
+      } else if (sort === 'highest') {
+        filtered.sort((a, b) => b.total_amount - a.total_amount);
+      } else if (sort === 'lowest') {
+        filtered.sort((a, b) => a.total_amount - b.total_amount);
+      }
+
+      // Render và cập nhật thống kê dựa trên kết quả lọc
+      renderOrders(filtered);
+      updateStats(filtered);
+    }
+
+    function updateStats(orders) {
+      document.getElementById('totalOrders').textContent = orders.length;
+      const total = orders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+      document.getElementById('totalAmount').textContent = formatCurrency(total);
+    }
+
+    // Event listeners
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('sortSelect').addEventListener('change', applyFilters);
+
+    // Load on page load
+    window.addEventListener('DOMContentLoaded', loadOrders);
+  </script>
+</body>
+</html>
